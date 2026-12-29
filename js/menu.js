@@ -4,7 +4,7 @@
 {
   const $ = s => document.querySelector(s), CLAVE = 'superslopstreet-partido', esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const CALLES = { '1010_3': 'Bajo el puente', '1046_1': 'París', '1047_1': 'Venecia', '1051_1': 'Ámsterdam', '1048_4': 'Barcelona', '1121_3': 'Berlín', '1054_1': 'Río', '1000_3': 'Tokio', '1005_1': 'Dubái', '1034_1': 'El Hangar', '1129_1': 'EA Sports' }, ZOOM = [[.85, 'Lejos'], [1, 'Normal'], [1.2, 'Cerca'], [1.35, 'Muy cerca']], TIPOS = { tiempo: ['Por tiempo', [2, 4, 6, 10], n => n + ' min'], goles: ['Por goles', [1, 3, 5, 10], n => n === 1 ? '1 gol' : n + ' goles'] }, ROL = ['Cierre', 'Banda', 'Banda', 'Punta', 'Portero'];
-  const COL = Campo.COL || ['#ffe23d', '#ff4fa8'], NOMBRE = Object.fromEntries(PLANTEL), CLUB = typeof NBA === 'undefined' ? {} : { ...NBA }; if (typeof FUTBOL !== 'undefined') for (const [n, , J] of Object.values(FUTBOL)) for (const id in J) CLUB[id] = n; // los futbolistas, fuera de las salas: habría que mandar sus huesos
+  const COL = Campo.COL || ['#ffe23d', '#ff4fa8'], NOMBRE = Object.fromEntries(PLANTEL), CLUB = typeof NBA === 'undefined' ? {} : { ...NBA }; if (typeof FUTBOL !== 'undefined') for (const [n, , J] of Object.values(FUTBOL)) for (const id in J) CLUB[id] = n; // de qué club es cada futbolista
   const PC = location.protocol === 'file:'; let hay = typeof Nucleo !== 'undefined', nucleo = null, va = 0; // PC: abierto con doble clic, no desde la web · va: cuánto se ha cargado, de 0 a 1
 
   // ---------- lo elegido: un ajuste para jugar aquí y otro para las salas ----------
@@ -51,7 +51,7 @@
 
   // ---------- selección de equipos y configuración, copiadas de las del juego ----------
   const LIGAS = [[14, 'Barclays PL', ['mci', 'che', 'liv']], [21, 'Bundesliga', ['bay']], [27, 'Serie A', ['mil', 'int', 'juv']], [45, 'Liga BBVA', ['bar', 'rma']], [75, 'Internacional', ['esp', 'bra']], [216, 'Equipos esp.', ['ley']], ['dbh', 'Dragon Ball: héroes', ['dbh']], ['dbv', 'Dragon Ball: villanos', ['dbv']], ['nba', 'NBA', ['nba']], ['mio', 'Tus equipos', ['mio']]].map(([id, n, K]) => [id, n, [], K]), arma = () => { for (const L of LIGAS) L[2] = EQUIPOS.flatMap((e, k) => L[3].includes(e[3]) ? [k] : []); }, ligaDe = k => LIGAS.findIndex(L => L[2].includes(k)); arma(); // nombres y banderas del juego; las que no llevan número son nuestras
-  const cabe = k => modo !== 'sala' || EQUIPOS[k][2].every(id => Red.vale(id)), fuera = L => !L[2].some(cabe); // en las salas no hay futbolistas
+  const cabe = k => modo !== 'sala' || EQUIPOS[k][2].every(id => Red.vale(id)), fuera = L => !L[2].some(cabe); // en una sala solo cabe lo que conoce el invitado
   // nota, ATA, DEF, HAB, VEL. La nota, leída en la pantalla del juego; los otros cuatro, medidos en su diana (APROX ±3)
   const NOTAS = { bar: [83, 83, 86, 81, 85], rma: [82, 78, 88, 79, 86], mci: [81, 81, 85, 79, 85], che: [80, 79, 86, 79, 79], liv: [80, 81, 85, 78, 81], mil: [82, 79, 85, 81, 86], bay: [82, 81, 88, 81, 83], int: [80, 79, 83, 79, 83], juv: [78, 75, 85, 76, 81], esp: [82, 83, 90, 79, 79], bra: [82, 76, 86, 79, 90], ley: [88, 85, 93, 86, 93] };
   const SITIO = ['DEF', 'DEL', 'DEL', 'DEL', 'POR'], puesto = id => { const x = FICHAS[id][19]; return !x ? 'POR' : x < 12 ? 'DEF' : 'DEL'; }; // por su posición preferida

@@ -8,7 +8,7 @@ const Campo = {
     if (nuevo) this.oye();
     const [D] = await Promise.all([Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
     if (this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; }
-    this.C = QUIEN.map(q => MODELS[q].orig ? new Original(q) : new Cuerpo(q)); for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
+    this.C = QUIEN.map(q => MODELS[q].orig ? new Original(q) : new Cuerpo(q)); this.orig = this.C.reduce((s, B, i) => s | !!B.k?.boneMatrices << i, 0); /* futbolistas del juego, un bit cada uno: para la red */ for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
     this.o = o; this.quien = QUIEN; this.F = new Flujo(fuera ? 1.3 : .8); this.bx = null; this.e = 12; this.antes = this.tM = 0; this.ac = null; this.nom(o); Mandos.suelta(); Mandos.calla = true; this.S = []; Son.calle = sitio.slice(0, 4).replace('1129', '1046'); /* el disco no trae ambiente para la 1129: el de París (APROX) */
     if (!fuera) { Nucleo.foto = f => { this.llega(f); this.alFoto?.(f); }; Nucleo.mal = m => { this.para(); this.alFallo?.(m); }; }
     this.jugando = true; this.reloj = setInterval(() => this.manda(), fuera ? 1000 / 30 : 1000 / 60); esc.r.setAnimationLoop(t => this.pinta(t)); if (!o.red) this.arranca();

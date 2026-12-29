@@ -3,7 +3,7 @@
 // El anfitrión ejecuta el partido y reparte 30 fotos por segundo; los invitados solo dibujan y mandan sus mandos.
 // Los navegadores hablan directamente entre ellos (WebRTC); el servidor público de PeerJS solo los presenta a partir del código.
 // El canal puede perder o desordenar mensajes: cada lado repite su estado entero dos veces por segundo, así que da igual cuál se pierda.
-const RED_V = 3, RED_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RED_BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'];
+const RED_V = 4, RED_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RED_BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'];
 const Red = {
   WEB: 'https://javiinf77.github.io/super-slop-street/', // donde lo sube publicar.bat; con #CÓDIGO detrás se entra directo a esa sala
   rol: null, codigo: '', id: 0, P: [], R: null, ms: 0, con: new Set(), G: null, g: 0, q: 0,
@@ -12,7 +12,7 @@ const Red = {
 
   // --- limpieza de lo que llega de fuera ---
   limpia(s, n = 14, d = 'Jugador') { return [...String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim() || d; },
-  vale(id) { return PLANTEL.some(p => p[0] === id) && !Object.values(FUTBOL).some(e => id in e[2]); }, // sin futbolistas: habría que mandar sus huesos
+  vale(id) { return PLANTEL.some(p => p[0] === id); },
   reglas(r, a) { // las de la sala, con lo que valga de r encima de las que había
     const R = { ...a }, dos = (L, f) => Array.isArray(L) && L.length === 2 && L.every(f);
     if (dos(r?.eqs, e => Array.isArray(e) && e.length === 5 && e.every(id => this.vale(id)))) R.eqs = r.eqs.map(e => [...e]);
@@ -65,9 +65,9 @@ const Red = {
   async lanza(g, o, ids) { // carga el partido; quien vuelve a la sala mientras tanto cambia this.G y lo de aquí se descarta
     const G = this.G = { g, o, ids, listo: false, va: false, t: performance.now(), n: 0, F: [] }, soy = () => this.G === G; this.alEmpezar?.(o);
     this.otro = Campo.alFallo; Campo.alFallo = m => this.falla(m); // si el núcleo se cae, se cierra la sala: sin él no hay partido para nadie
-    if (o.red === 'anfitrion') Campo.alFoto = f => { if (f.fin) G.fin = true; const b = Foto.a(f, g); for (const c of this.con) if (c.ya === g) this.pon(c.c, b, 6000); }; // 6000: un cuarto de segundo de fotos
+    if (o.red === 'anfitrion') Campo.alFoto = f => { if (f.fin) G.fin = true; const b = Foto.a(f, g, Campo.orig); for (const c of this.con) if (c.ya === g) this.pon(c.c, b, 9 * b.byteLength); }; // un tercio de segundo de fotos
     else Campo.alMando = m => { G.F.push([...['lx', 'ly', 'rx', 'ry', 'LT', 'RT'].map(k => Math.round((m[k] || 0) * 1000) / 1000), RED_BOT.reduce((s, b, i) => s | !!m[b] << i, 0)]); if (G.F.length > 8) G.F.shift(); this.pon(this.c, { t: 'm', g, n: G.n++, f: G.F }, 6000); };
-    try { await Campo.juega(o); } catch (e) { console.error(e); if (soy()) this.falla('No se ha podido cargar el partido.'); return; }
+    Foto.nuevo(); try { await Campo.juega(o); } catch (e) { console.error(e); if (soy()) this.falla('No se ha podido cargar el partido.'); return; }
     if (!soy()) return; G.listo = true; if (o.red === 'invitado') { this.late(); return this.vaya(); }
     for (const [k, id] of G.ids.entries()) if (!this.P.some(p => p.id === id)) Campo.fuera(k); this.listos(); // los que se fueron mientras cargaba
   },
@@ -110,7 +110,7 @@ const Red = {
   // --- invitado ---
   delAnfitrion(s) {
     this.oido = performance.now(); const G = this.G;
-    if (s instanceof ArrayBuffer) { const f = G?.listo ? Foto.de(s) : null; if (f && f.g === G.g) { if (!G.va) { G.va = true; this.vaya(); } Campo.foto(f); } return; }
+    if (s instanceof ArrayBuffer) { const f = G?.listo ? Foto.de(s) : null; if (f && f.g === G.g && f.mas === Campo.orig) { if (!G.va) { G.va = true; this.vaya(); } Campo.foto(f); } return; }
     const d = this.lee(s); if (!d) return; if (d.t === 'p') { const t = this.oido - d.x; if (t >= 0) this.ms = this.ms ? this.ms * .7 + t * .3 : t; return; }
     if (d.t === 'fin') return this.falla('El anfitrión ha cerrado la sala.'); if (d.t === 'no') return this.falla(d.c === 'llena' ? 'La sala ya está llena: caben cuatro.' : 'Vuestras copias del juego no son iguales. Recargad la página, y que quien ha creado la sala use la última versión.');
     if (d.t !== 's' || !(d.q > this.q) || !Array.isArray(d.P)) return; clearTimeout(this.lim); this.q = d.q; this.rol = 'invitado'; this.id = d.me; this.partido = !!d.g;

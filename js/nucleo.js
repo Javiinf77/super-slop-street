@@ -10,8 +10,10 @@ function hiloNucleo() {
   const junta = (a, b) => { if (!a) return b; const o = { ...b }; for (const k of BOT) o[k] = a[k] || b[k]; return o; }; // un toque entre dos tics no se pierde
   const crudo = p => { const h = new Float32Array(1200); for (let i = 0; i < 150; i++) { for (let c = 0; c < 7; c++) h[i * 8 + c] = E.dv.getFloat32(p + 48 * i + 16 + 4 * c); h[i * 8 + 7] = E.dv.getFloat32(p + 48 * i); } return h; }; // giro, posición y escala de cada hueso respecto a su padre
   const usu = k => I.mandos[0].usuario + k * U, goles = () => I.marcador.map(m => E.w(m.dir)), todos = () => I.jugadores.map(j => ({ ...esqueleto150(E, j.pose150), h: crudo(j.pose150) }));
-  // cada persona es un «usuario» del juego; con escribirle el equipo, el juego le da jugador y se lo cambia solo
-  const sienta = () => P.forEach((p, k) => { if (k) E.w(usu(k) + 0x18, p.eq < 0 ? 0xffffffff : p.eq); });
+  // cada persona es un «usuario» del juego: se le sienta en un equipo y el juego le da jugador y se lo cambia solo
+  // el alta va por el buzón del juego (+24 equipo, +28 mando, +2c sin esperar, +30 hay aviso): así retira él a la máquina que llevaba ese equipo. Con solo escribir el equipo quedaban las dos y la máquina se llevaba al que recibía el pase
+  const mando = k => { let s = 0; while (s < 22 && E.w(0x823be898 + 4 * s) !== k) s++; return s; };
+  const sienta = () => P.forEach((p, k) => { if (!k) return; const u = usu(k); E.w(u + 0x24, p.eq < 0 ? 0xffffffff : p.eq); E.w(u + 0x28, mando(k)); E.u8[u + 0x2c] = E.u8[u + 0x30] = 1; });
   // cada futbolista, con sus datos del juego (js/fichas.js): se escriben en la ficha de su puesto y el propio juego rehace al jugador con sus funciones. Altura y peso (v[27] en cm, v[28] en kg), solo los de la NBA; en los demás siguen siendo los de la copia (APROX), como el tipo de cuerpo en todos
   const ATR = 'VVAAAAAAADSPRPRSSSPPDASDDSSSGGGGG', COL = [0x1d0, 0x1d4, 0x1d8, 0x1dc, 0x1e0, 0x1e4, 0x1e8, 0x244, 0x248, 0x24c, 0x250, 0x26c, 0x270, 0x27c, 0x280];
   const ficha = (o, v) => {
@@ -52,7 +54,7 @@ function hiloNucleo() {
     else if (d.t === 'arranca') { try { E = await arrancaVivo(N, M, d.calienta); I = E.inf; N = null; postMessage({ t: 'listo' }); } catch (e) { postMessage({ t: 'mal', m: String(e.stack || e) }); } }
     else if (d.t === 'juega') { cfg = d.cfg; Q = d.q || []; K = d.k || []; P = d.eq.map(eq => ({ eq, pend: null, cola: [], ult: CERO })); base = [0, 0]; t = n = 0; fin = false; cero(); anda(true); }
     else if (d.t === 'm') { const p = P[d.k]; if (!p) return; if (d.cola) p.cola.push(d.m); else p.pend = junta(p.pend, d.m); p.ult = d.m; } // cola: los de fuera llegan a tandas y se gasta uno por tic
-    else if (d.t === 'eq') { if (P[d.k]) { P[d.k].eq = d.eq; if (d.eq < 0) E.w(usu(d.k) + 0x1c, 0); sienta(); } } else if (d.t === 'anda') { if (!fin) anda(d.si); } else if (d.t === 'para') corre = false;
+    else if (d.t === 'eq') { if (P[d.k]) { P[d.k].eq = d.eq; sienta(); } } else if (d.t === 'anda') { if (!fin) anda(d.si); } else if (d.t === 'para') corre = false;
   };
 }
 
