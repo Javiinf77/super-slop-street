@@ -116,7 +116,7 @@ const Red = {
     if (d.t !== 's' || !(d.q > this.q) || !Array.isArray(d.P)) return; clearTimeout(this.lim); this.q = d.q; this.rol = 'invitado'; this.id = d.me; this.partido = !!d.g;
     this.P = d.P.slice(0, 4).map(p => ({ id: p?.id | 0, n: this.limpia(p?.n), eq: p?.eq ? 1 : 0, ms: p?.ms | 0 })); this.R = this.reglas(d.R, this.ini()); this.alCambiar?.(); if (!this.rol) return;
     if (!d.o) { if (G) { this.quita(); this.alVolver?.(); } return; }
-    if (G?.g !== d.g) { this.quita(); const k = d.k | 0, L = Array.isArray(d.o.gente) ? d.o.gente.slice(0, 4) : [], o = this.reglas(d.o, this.R); if (!L[k]) return; if (typeof Nucleo === 'undefined') o.pista = null; this.lanza(d.g, { ...o, gente: L.map(p => ({ n: this.limpia(p?.n), eq: p?.eq ? 1 : 0 })), yo: [k], red: 'invitado' }); }
+    if (G?.g !== d.g) { this.quita(); const k = d.k | 0, L = Array.isArray(d.o.gente) ? d.o.gente.slice(0, 4) : [], o = this.reglas(d.o, this.R); if (!L[k]) return; this.lanza(d.g, { ...o, gente: L.map(p => ({ n: this.limpia(p?.n), eq: p?.eq ? 1 : 0 })), yo: [k], red: 'invitado' }); }
     if (d.va && this.G) { this.G.va = true; this.vaya(); }
   },
 };

@@ -120,7 +120,7 @@
   }, true);
   const antes = {}, mira = t => { // el mando, una vez por fotograma
     requestAnimationFrame(mira); for (const g of Mandos.pads()) {
-      const b = g.buttons.map(x => x.pressed), s = antes[g.index] ??= { b }, ya = i => b[i] && !s.b[i], start = ya(9), si = ya(0), no = ya(1); s.b = b; if (!pan) { if (start) pausa(); continue; }
+      const b = g.buttons.map(x => x.pressed), s = antes[g.index] ??= { b }, ya = i => b[i] && !s.b[i], start = ya(9), si = ya(0), no = ya(1); s.b = b; if (!document.hasFocus()) continue; if (!pan) { if (start) pausa(); continue; }
       if (si) { const a = document.activeElement; pulsa(a?.closest?.('#menu') && a.tagName !== 'INPUT' ? a : null); } else if (no || start && pan === 'pausa') atras(); if (!pan) continue;
       const [x, y] = Mandos.palo(g.axes[0], g.axes[1]), d = b[15] || x > .6 ? 'ArrowRight' : b[14] || x < -.6 ? 'ArrowLeft' : b[13] || y > .6 ? 'ArrowDown' : b[12] || y < -.6 ? 'ArrowUp' : ''; if (d && (d !== s.d || t > s.t)) { s.t = t + (d !== s.d ? 380 : 110); ve(d); } s.d = d;
     }

@@ -7,7 +7,7 @@ const Campo = {
     this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = typeof Estadio !== 'undefined' && o.pista, nuevo = !this.esc, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
     if (nuevo) this.oye();
     const [D] = await Promise.all([sitio && Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
-    if (sitio && this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; }
+    if (sitio && this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; } else if (!sitio) esc.tema(o.pista);
     this.C = QUIEN.map(q => new Cuerpo(q)); for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
     this.o = o; this.F = new Flujo(fuera ? 1.3 : .8); this.bx = null; this.e = 12; this.antes = this.tM = 0; this.ac = null; this.nom(o); Mandos.suelta(); Mandos.calla = true;
     if (!fuera) { Nucleo.foto = f => { this.F.pon(f); this.alFoto?.(f); }; Nucleo.mal = m => { this.para(); this.alFallo?.(m); }; }
