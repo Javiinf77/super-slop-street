@@ -7,7 +7,8 @@ const Carga = {
   js(dir, id, T) { return new Promise((ok, no) => { if (T[id]) return ok(T[id]); const s = document.createElement('script'); s.src = `assets/${dir}/${id}.js`; s.onload = () => { s.remove(); T[id] ? ok(T[id]) : no(new Error('vacío: ' + s.src)); }; s.onerror = () => { s.remove(); no(new Error('falta ' + s.src)); }; document.head.append(s); }); },
   once(k, f) { return this.p[k] ??= f().catch(e => { delete this.p[k]; throw e; }); },
   // las imágenes se decodifican aquí: después, crear el personaje es inmediato
-  model(id) { return this.once('m/' + id, () => this.js('modelos', id, MODELS).then(async M => { M.img = await Promise.all(M.tex.map(u => { const i = new Image(); i.src = u; return i.decode().then(() => i); })); M.tex = null; return M; })); },
+  // con js/original.js delante, los futbolistas son los del juego tal cual (assets/originales)
+  model(id) { const o = typeof Original !== 'undefined' && Object.values(FUTBOL).some(e => id in e[2]); return this.once('m/' + id, () => Promise.all([this.js(o ? 'originales' : 'modelos', id, MODELS), o && this.js('originales', 'huesos', MODELS)]).then(([M]) => M).then(async M => { M.img = await Promise.all(M.tex.map(u => { const i = new Image(); i.src = u; return i.decode().then(() => i); })); M.tex = null; return M; })); },
   has(id) { return !!MODELS[id]?.img; },
 };
 // ===== PLANTEL: archivo del modelo → nombre (y forma) =====

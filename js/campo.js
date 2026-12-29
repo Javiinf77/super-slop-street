@@ -2,13 +2,13 @@
 // ===== CAMPO: dibuja el partido a los fotogramas que dé la pantalla y recoge los mandos. No calcula nada: las fotos llegan del núcleo (hilo aparte) o, si se juega en la sala de otro, de la red =====
 // opciones de Campo.juega: { eqs, nom, sig, pista, tipo, tope, gente: [{ n, eq }], yo: [personas de este ordenador], red: null | 'anfitrion' | 'invitado' }
 const Campo = {
-  COL: ['#ffe23d', '#ff4fa8'], esc: null, C: [], o: null, jugando: false, datos: { fps: 0, ms: 0, p95: 0 }, alFoto: null, alMando: null, alMarcador: null, alFallo: null, turno: 0, P: false, L: [], idos: new Set(), s: new Float32Array(58),
+  COL: ['#ffe23d', '#ff4fa8'], esc: null, C: [], o: null, jugando: false, datos: { fps: 0, ms: 0, p95: 0 }, alFoto: null, alMando: null, alMarcador: null, alFallo: null, turno: 0, P: false, cerca: 1, L: [], idos: new Set(), s: new Float32Array(58),
   async juega(o) {
-    this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = typeof Estadio !== 'undefined' && o.pista, nuevo = !this.esc, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
+    this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = o.pista, nuevo = !this.esc, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
     if (nuevo) this.oye();
-    const [D] = await Promise.all([sitio && Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
-    if (sitio && this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; } else if (!sitio) esc.tema(o.pista);
-    this.C = QUIEN.map(q => new Cuerpo(q)); for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
+    const [D] = await Promise.all([Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
+    if (this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; }
+    this.C = QUIEN.map(q => MODELS[q].orig ? new Original(q) : new Cuerpo(q)); for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
     this.o = o; this.F = new Flujo(fuera ? 1.3 : .8); this.bx = null; this.e = 12; this.antes = this.tM = 0; this.ac = null; this.nom(o); Mandos.suelta(); Mandos.calla = true;
     if (!fuera) { Nucleo.foto = f => { this.F.pon(f); this.alFoto?.(f); }; Nucleo.mal = m => { this.para(); this.alFallo?.(m); }; }
     this.jugando = true; this.reloj = setInterval(() => this.manda(), fuera ? 1000 / 30 : 1000 / 60); esc.r.setAnimationLoop(t => this.pinta(t)); if (!o.red) this.arranca();
@@ -34,9 +34,9 @@ const Campo = {
   pinta(ahora) {
     const real = this.antes ? (ahora - this.antes) / 1000 : 0, dt = Math.min(.1, real), { esc, C, o, s } = this; this.antes = ahora; this.mira(real); const V = this.F.lee(this.P ? 0 : dt); if (!V) { if (this.F.F.length === 0) esc.r.render(esc.s, esc.cam); return; }
     const [a, b, u] = V, paso = Math.max(1, b.n - a.n), de = (x, y, w) => x + (y - x) * w, mias = new Map(o.yo.map((k, i) => [b.ll[k], i])); esc.flecha.visible = esc.flecha2.visible = false;
-    C.forEach((B, i) => {
+    esc.cerca = this.cerca; C.forEach((B, i) => {
       const p = a.J[i], c = b.J[i], salta = Math.hypot(p.x - c.x, p.z - c.z) > 1.5 * paso, w = salta ? 1 : u, g = B.g, x = de(p.x, c.x, w), z = de(p.z, c.z, w), v = dt ? Math.min(9, Math.hypot(x - g.position.x, z - g.position.z) / dt) : 0, q = esc.A[i], n = mias.get(i);
-      s.set(salta ? c.s : p.s); if (!salta && u) mezcla(s, c.s, u); g.visible = q.visible = true; g.position.set(x, 0, z); g.rotation.y = p.a + Math.atan2(Math.sin(c.a - p.a), Math.cos(c.a - p.a)) * w; B.pinta(s, v, dt); q.position.x = x; q.position.z = z; q.material.uniforms.me.value = +(n !== undefined);
+      s.set(salta ? c.s : p.s); if (!salta && u) mezcla(s, c.s, u); g.visible = q.visible = true; g.position.set(x, 0, z); g.rotation.y = p.a + Math.atan2(Math.sin(c.a - p.a), Math.cos(c.a - p.a)) * w; if (B.k?.boneMatrices) B.pinta(salta ? c.h : p.h, c.h, salta ? 0 : u); else B.pinta(s, v, dt); q.position.x = x; q.position.z = z; q.material.uniforms.me.value = +(n !== undefined);
       if (n !== undefined) { const f = n ? esc.flecha2 : esc.flecha; f.material.color.set(o.yo.length > 1 ? this.COL[o.gente[o.yo[n]].eq] : '#fff'); f.visible = true; f.position.set(x, B.alto + .45, z); }
     });
     const w = Math.hypot(a.b[0] - b.b[0], a.b[2] - b.b[2]) > 3 * paso ? 1 : u, P = { x: de(a.b[0], b.b[0], w), y: de(a.b[1], b.b[1], w), z: de(a.b[2], b.b[2], w) }, d = this.bx ?? P; if (b.e === 11 && this.e !== 11) esc.gol(P.x); this.e = b.e;

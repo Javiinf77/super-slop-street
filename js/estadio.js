@@ -1,0 +1,27 @@
+'use strict';
+// ===== ESTADIO: pista sacada del disco por herramientas/extrae_pista.js. new Estadio(PISTAS[id]) → .g (a la escena), .redes (las dos redes, para el temblor del gol), .fuera() =====
+globalThis.PISTAS ??= {};
+globalThis.Estadio = class {
+  constructor(D) {
+    this.luz = Math.min(1, D.brillo / 1.55); // cuánto alumbrar a los jugadores: 1 = París de día
+    const P = PISTA, G = this.g = new THREE.Group(), b = Uint8Array.from(atob(D.b64), c => c.charCodeAt(0)).buffer; let o = 0; const trozo = (T, n) => { const a = new T(b, o, n); o += n * T.BYTES_PER_ELEMENT; return a; };
+    this.tex = D.tex.map(u => { const t = new THREE.Texture(), i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = u; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; return t; });
+    // Color = imagen × luz precalculada, multiplicadas sin pasar a lineal, como en la consola. La luz va a la mitad: 2 elevado a 2,2, y por π porque three la divide
+    const mat = (t, l, a) => new THREE.MeshBasicMaterial({ map: this.tex[t] || null, color: t < 0 ? 0x56654f : 0xffffff, lightMap: this.tex[l] || null, lightMapIntensity: 2 ** 2.2 * Math.PI, transparent: a > 1, depthWrite: a < 2, alphaTest: a === 1 ? .5 : 0, side: a ? 2 : 0, fog: false, toneMapped: false, polygonOffset: a > 1, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const [pw, ph] = D.por; // la portería se estira a la medida con la que juega el motor
+    for (const m of D.m) {
+      const g = new THREE.BufferGeometry(), p = trozo(Float32Array, m.v * 3); if (m.por) for (let i = 0; i < p.length; i += 3) { p[i + 1] *= P.porH / ph; p[i + 2] *= P.porW / pw; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(trozo(Float32Array, m.v * 2), 2)); g.setAttribute('uv1', new THREE.BufferAttribute(trozo(Uint16Array, m.v * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(trozo(Uint32Array, m.i), 1));
+      const M = new THREE.Mesh(g, mat(m.t, m.l, m.a)), l = M.material.lightMap; if (l) { l.channel = 1; l.anisotropy = 1; } M.renderOrder = m.o; M.matrixAutoUpdate = false; G.add(M);
+    }
+    // sombras de los jugadores sobre el suelo del juego
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(P.X * 2, P.W * 2), new THREE.ShadowMaterial({ opacity: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); s.rotation.x = -Math.PI / 2; s.position.y = .0098; s.receiveShadow = true; s.renderOrder = -5; G.add(s);
+    // red: la imagen es del juego; la forma, de sus localizadores (la malla la fabrica su programa)
+    const A = D.por[2], B = D.por[3], H = P.porH, W = P.porW, mr = new THREE.MeshBasicMaterial({ map: this.tex[D.red], transparent: true, side: 2, depthWrite: false, fog: false, toneMapped: false }); mr.color.setScalar(this.luz);
+    this.redes = [-1, 1].map(x => {
+      const N = new THREE.Group(), cara = (...p) => { const g = new THREE.BufferGeometry(), llano = p.every(q => Math.abs(q[2] - p[0][2]) < .01); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(p.flatMap(([x, y, z]) => (llano ? [x, y] : [z, x + y]).map(v => v / .24)), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); N.add(new THREE.Mesh(g, mr)); };
+      cara([0, H, -W], [A, H, -W], [A, H, W], [0, H, W]); cara([A, H, -W], [B, 0, -W], [B, 0, W], [A, H, W]); for (const z of [-W, W]) cara([0, 0, z], [B, 0, z], [A, H, z], [0, H, z]); N.position.x = x * P.L; if (x < 0) N.rotation.y = Math.PI; G.add(N); return N;
+    });
+  }
+  fuera() { this.g.removeFromParent(); this.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); for (const t of this.tex) t.dispose(); }
+};
