@@ -235,8 +235,8 @@ EQUIPOS.unshift(
   ["Ozarus","OZA",["great_ape_raditz","great_ape_turles","great_ape_bardock","great_ape_vegeta","great_ape_nappa"],"dbv"],
   ["Gigantes","GIG",["broly_legendary_super_saiyan","great_ape_vegeta","great_ape_bardock","demon_king_piccolo","slug_giant"],"dbv"],
   ["Los del montón","MON",["spopovich","saibamen","garlic_jr","cell_jr","pilaf_machine"],"dbv"],
-  ["All-Star Este","EST",["nba_garnett_l","nba_rose_l","nba_wade_l","nba_lebron_l","nba_hibbert_l"],"nba"],
-  ["All-Star Oeste","OES",["nba_griffin_l","nba_paul_l","nba_kobe_l","nba_durant_l","nba_duncan_l"],"nba"],
-  ["Leyendas del Este","LES",["nba_frazier_l","nba_iverson_l","nba_bird_l","nba_jordan_l","nba_russell_l"],"nba"],
-  ["Leyendas del Oeste","LOE",["nba_robinson_l","nba_magic_l","nba_west_l","nba_baylor_l","nba_olajuwon_l"],"nba"]
+  ["All-Star Este","EST",["nba_garnett_l","nba_rose_l","nba_wade_l","nba_lebron_l","nba_hibbert_l"],"nba","assets/escudos/nba_este.png"],
+  ["All-Star Oeste","OES",["nba_griffin_l","nba_paul_l","nba_kobe_l","nba_durant_l","nba_duncan_l"],"nba","assets/escudos/nba_oeste.png"],
+  ["Leyendas del Este","LES",["nba_frazier_l","nba_iverson_l","nba_bird_l","nba_jordan_l","nba_russell_l"],"nba","assets/escudos/nba_leyendas_este.png"],
+  ["Leyendas del Oeste","LOE",["nba_robinson_l","nba_magic_l","nba_west_l","nba_baylor_l","nba_olajuwon_l"],"nba","assets/escudos/nba_leyendas_oeste.png"]
 );
