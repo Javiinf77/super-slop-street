@@ -13,7 +13,7 @@ const Campo = {
     if (!fuera) { Nucleo.foto = f => { this.llega(f); this.alFoto?.(f); }; Nucleo.mal = m => { this.para(); this.alFallo?.(m); }; }
     this.jugando = true; this.reloj = setInterval(() => this.manda(), fuera ? 1000 / 30 : 1000 / 60); esc.r.setAnimationLoop(t => this.pinta(t)); if (!o.red) this.arranca();
   },
-  arranca() { const o = this.o; if (o && o.red !== 'invitado') Nucleo.di({ t: 'juega', cfg: { tipo: o.tipo, tope: o.tope }, q: this.quien.map(q => FICHAS[q]), eq: o.gente.map((g, k) => this.idos.has(k) ? -1 : g.eq) }); },
+  arranca() { const o = this.o; if (o && o.red !== 'invitado') Nucleo.di({ t: 'juega', cfg: { tipo: o.tipo, tope: o.tope }, q: this.quien.map(q => FICHAS[q]), k: this.C.map(B => B.talla || 1), eq: o.gente.map((g, k) => this.idos.has(k) ? -1 : g.eq) }); },
   para() { this.turno++; Son.fondo(-1); Rotulo.quita(); this.jugando = this.P = false; clearInterval(this.reloj); if (typeof Nucleo !== 'undefined') { Nucleo.di({ t: 'para' }); Nucleo.foto = Nucleo.mal = null; } this.esc?.r.setAnimationLoop(null); this.C.forEach(B => B.fuera()); this.C = []; this.L?.forEach(e => e?.remove()); this.L = []; this.idos = new Set(); this.o = null; },
   pausa(si) { if (!this.jugando || this.o.red || si === this.P) return; this.P = si; Mandos.suelta(); Mandos.calla = true; Nucleo.di({ t: 'anda', si: !si }); if (si) { Son.fondo(-1); Rotulo.quita(); } },
   foto(f) { if (this.jugando) this.llega(f); }, llega(f) { this.F.pon(f); if (f.s?.length) this.S.push(f); },

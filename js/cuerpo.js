@@ -3,7 +3,7 @@
 // Huesos (node_N): 2 pelvis · 16-17 tronco · 46-47 cuello y cabeza · 18-21 / 32-35 clavícula, brazo, codo y muñeca derechos / izquierdos · 9-11 / 13-15 muslo, rodilla y tobillo
 {
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion(), unb64 = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
-  const PIERNA = .86, ESCALA = .86 / 8.92, HOMBRO = 1.4, TOPE = 2.1, TALLA = {}, RX = V3(-1, 0, 0), LX = V3(1, 0, 0), DN = V3(0, -1, 0), v1 = V3(), v2 = V3(), v3 = V3(); // ESCALA: la de Goku (pierna de 0,86 m), común a todos · HOMBRO: los que se quedan más bajos crecen hasta la altura de hombros del cuerpo adulto con el que choca y toca el núcleo, sin pasar de TOPE metros con pelo y todo; los demás conservan el tamaño con el que se hizo su modelo · TALLA: retoque por personaje, p. ej. { krillin: 1.1 }. Futbolistas: 0,939, su altura real en la escala de la pista
+  const PIERNA = .86, ESCALA = .86 / 8.92, HOMBRO = 1.4, TALLA = {}, RX = V3(-1, 0, 0), LX = V3(1, 0, 0), DN = V3(0, -1, 0), v1 = V3(), v2 = V3(), v3 = V3(); // ESCALA: la de Goku (pierna de 0,86 m), común a todos · HOMBRO: altura de hombros del cuerpo adulto del núcleo; quien no llega juega con un cuerpo de choque más pequeño (talla) · TALLA: retoque por personaje, p. ej. { krillin: 1.1 }. Futbolistas: 0,939, su altura real en la escala de la pista
   // luz suave con contorno claro para que el personaje destaque del suelo
   function mat(o, borde = .55) {
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, ...o });
@@ -19,7 +19,7 @@
         g.setIndex(new THREE.BufferAttribute(unb64(M.idx, Uint16Array), 1)); M.groups.forEach(([s, c], i) => g.addGroup(s, c, i)); g.computeBoundingBox();
         M.map = M.img.map(textura);
       }
-      const k = this.k = ESCALA * (TALLA[id] || (FUTBOL[id.split('_').pop()] ? .939 : Math.max(1, Math.min(HOMBRO / at[19].y, TOPE / M.geo.boundingBox.max.y) / ESCALA))); this.pz = k * (at[9].distanceTo(at[10]) + at[10].distanceTo(at[11])) / PIERNA; // pz: lo que la cadera sube, baja y se desplaza, según la pierna. APROX: el recorrido y el balón no cambian, así que los de pierna muy corta no llegan del todo a él
+      const k = this.k = ESCALA * (TALLA[id] || (FUTBOL[id.split('_').pop()] ? .939 : 1)); this.talla = FUTBOL[id.split('_').pop()] ? 1 : Math.min(1, at[19].y * k / HOMBRO); this.pz = k * (at[9].distanceTo(at[10]) + at[10].distanceTo(at[11])) / PIERNA; // pz: lo que la cadera sube, baja y se desplaza, según la pierna · talla: lo que encogen en el núcleo su esqueleto y sus cápsulas de choque (js/nucleo.js)
       this.alto = M.geo.boundingBox.max.y * k;
       const B = this.b = M.bones.map(() => new THREE.Bone()); this.q = B.map(Qt); B.forEach((b, i) => { const [n, p] = M.bones[i]; b.position.copy(at[n]); if (p >= 0) { b.position.sub(at[M.bones[p][0]]); B[p].add(b); } });
       const m = this.mesh = new THREE.SkinnedMesh(M.geo, M.map.map(t => mat({ map: t, alphaTest: .4, side: 2 }))); m.castShadow = true; m.frustumCulled = false; M.bones.forEach(([, p], i) => { if (p < 0) m.add(B[i]); });

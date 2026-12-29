@@ -6,7 +6,7 @@
 // --- lo que corre dentro del hilo (se copia como texto: nada de fuera salvo lo que añade Nucleo.abre) ---
 function hiloNucleo() {
   const M = [], TIC = 1000 / 30, U = 0x14c0, BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'], CERO = { lx: 0, ly: 0, rx: 0, ry: 0, LT: 0, RT: 0 };
-  let E, I, N, corre = false, turno = 0, sig = 0, pe, n = 0, base, ini, t, parado, saque, fin, Q = [], cfg = null, P = [], ms = [];
+  let E, I, N, corre = false, turno = 0, sig = 0, pe, n = 0, base, ini, t, parado, saque, fin, Q = [], cfg = null, P = [], ms = [], K = [], cuerpos = [];
   const junta = (a, b) => { if (!a) return b; const o = { ...b }; for (const k of BOT) o[k] = a[k] || b[k]; return o; }; // un toque entre dos tics no se pierde
   const crudo = p => { const h = new Float32Array(1200); for (let i = 0; i < 150; i++) { for (let c = 0; c < 7; c++) h[i * 8 + c] = E.dv.getFloat32(p + 48 * i + 16 + 4 * c); h[i * 8 + 7] = E.dv.getFloat32(p + 48 * i); } return h; }; // giro, posición y escala de cada hueso respecto a su padre
   const usu = k => I.mandos[0].usuario + k * U, goles = () => I.marcador.map(m => E.w(m.dir)), todos = () => I.jugadores.map(j => ({ ...esqueleto150(E, j.pose150), h: crudo(j.pose150) }));
@@ -19,7 +19,9 @@ function hiloNucleo() {
     b(0xd4, 1); b(0x268, v[9]); E.w(f + 0x120, v[10]); E.w(f + 0xc0, v[11]); COL.forEach((d, i) => E.w(f + d, v[12 + i]));
     E.llama(0x82dca938, A + 84, f); E.llama(0x82e02af8, A, E.w(A + 24)); E.llama(0x82e11a68, A); E.w(o + 0x97c, algo); E.llama(0x82dfd510, o + 0x900); E.llama(0x82e029c8, o + 0xb84, A); // o + 0x97c va cambiando durante el partido: se queda como estaba
   };
-  const cero = () => { E.vuelve(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
+  // talla: el juego guarda la escala de cada jugador en la raíz de su esqueleto (la siguen los huesos y el choque con el balón) y aparte 15 cápsulas de choque: centro (palabras 3-5), eje, y tamaño, radio y media longitud (15-17). Se encogen las dos cosas, y en cada tic, porque el juego repone la escala tras un gol
+  const tallas = () => { cuerpos = []; K.forEach((k, i) => { if (k >= 1) return; const pon = a => cuerpos.push([a, E.dv.getFloat32(a) * k]), r = I.jugadores[i].pose150 + 48, c = 0xb145c280 + 0x41e0 * i; for (let j = 0; j < 4; j++) pon(r + 4 * j); for (let b = 0; b < 15; b++) for (const j of [3, 4, 5, 15, 16, 17]) pon(c + 0x78 * b + 4 * j); }); };
+  const cero = () => { E.vuelve(); tallas(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
   // lo que pasa: el juego apunta cada suceso en un pozo por tipo; si se ha movido el puntero de escritura (+12), hay uno nuevo. Los puntos de los regates, en el objeto de estilo de cada equipo
   const POZ = { 5: 3, 8: 2, 19: 6, 20: 11, 23: 1, 33: 7, 50: 9, 51: 9, 55: 10, 57: 8, 61: 12 }, EST = [0xabf0a180, 0xabf0a440]; let pz, bola, vel, toco, golpe, filig;
   const pozos = () => { pz = Object.entries(POZ).map(([i, s]) => { const q = E.w(0xabd3bca0 + 28 + 8 * i); return { s, q, p: E.w(q + 12) }; }); for (const S of EST) E.w(S + 80, 0xffffffff); bola = vel = null; toco = golpe = 0; filig = [-999, -999]; };
@@ -39,7 +41,7 @@ function hiloNucleo() {
     const e = E.w(I.estado.dir); let L = P.map(p => { while (p.cola.length > 4) p.cola.splice(0, 2, junta(p.cola[0], p.cola[1])); const m = p.pend || p.cola.shift() || p.ult; p.pend = null; return p.eq < 0 ? CERO : m; });
     if (!e) { if (++parado === 6) E.reanuda(); else if (parado > 40) { base = goles().map((g, i) => base[i] + g - ini[i]); cero(); } } else parado = 0; // balón muerto: se sigue con el código del juego; si no quiere (descanso), saque nuevo con los mismos goles
     if (e === 2) { if (++saque > 300 && saque % 60 < 4) L = L.map(m => ({ ...m, A: true })); } else saque = 0; // 10 s sin sacar: saca solo
-    E.paso(L); if (e === 12) t++; n++; const f = foto(sucesos(e));
+    for (const [a, v] of cuerpos) E.dv.setFloat32(a, v); E.paso(L); if (e === 12) t++; n++; const f = foto(sucesos(e));
     if (!fin && (cfg.tipo === 'goles' ? Math.max(...f.m) >= cfg.tope : t >= cfg.tope * 1800)) { fin = f.fin = true; setTimeout(() => { corre = false; }, 2500); }
     postMessage({ t: 'f', f });
   };
@@ -48,7 +50,7 @@ function hiloNucleo() {
   onmessage = async ({ data: d }) => {
     if (d.t === 'N') N = d.N; else if (d.t === 'M') M[d.i] = d.M;
     else if (d.t === 'arranca') { try { E = await arrancaVivo(N, M, d.calienta); I = E.inf; N = null; postMessage({ t: 'listo' }); } catch (e) { postMessage({ t: 'mal', m: String(e.stack || e) }); } }
-    else if (d.t === 'juega') { cfg = d.cfg; Q = d.q || []; P = d.eq.map(eq => ({ eq, pend: null, cola: [], ult: CERO })); base = [0, 0]; t = n = 0; fin = false; cero(); anda(true); }
+    else if (d.t === 'juega') { cfg = d.cfg; Q = d.q || []; K = d.k || []; P = d.eq.map(eq => ({ eq, pend: null, cola: [], ult: CERO })); base = [0, 0]; t = n = 0; fin = false; cero(); anda(true); }
     else if (d.t === 'm') { const p = P[d.k]; if (!p) return; if (d.cola) p.cola.push(d.m); else p.pend = junta(p.pend, d.m); p.ult = d.m; } // cola: los de fuera llegan a tandas y se gasta uno por tic
     else if (d.t === 'eq') { if (P[d.k]) { P[d.k].eq = d.eq; if (d.eq < 0) E.w(usu(d.k) + 0x1c, 0); sienta(); } } else if (d.t === 'anda') { if (!fin) anda(d.si); } else if (d.t === 'para') corre = false;
   };
