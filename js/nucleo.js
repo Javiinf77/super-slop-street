@@ -1,6 +1,6 @@
 'use strict';
 // ===== NÚCLEO: el partido lo calcula el código original del juego, en un hilo aparte (un Worker hecho con un Blob: funciona con doble clic) =====
-// La página solo dibuja lo que llega: 30 fotos por segundo { n, J: [{ x, z, a, s, h }] ×10 (h: los 150 huesos del juego, para js/original.js), b: [x, y, z], ll: [jugador que lleva cada persona], m: [goles, goles], e: estado, t: tics jugados, fin }
+// La página solo dibuja lo que llega: 30 fotos por segundo { n, J: [{ x, z, a, s, h }] ×10 (h: los 150 huesos del juego, para js/original.js), b: [x, y, z], ll: [jugador que lleva cada persona], m: [goles, goles], e: estado, t: tics jugados, fin, s: [[suceso, jugador, valor]] }
 // El código y la memoria del juego están en herramientas/original; la página pública los lleva con permiso del usuario (29-12-2026).
 
 // --- lo que corre dentro del hilo (se copia como texto: nada de fuera salvo lo que añade Nucleo.abre) ---
@@ -19,16 +19,27 @@ function hiloNucleo() {
     b(0xd4, 1); b(0x268, v[9]); E.w(f + 0x120, v[10]); E.w(f + 0xc0, v[11]); COL.forEach((d, i) => E.w(f + d, v[12 + i]));
     E.llama(0x82dca938, A + 84, f); E.llama(0x82e02af8, A, E.w(A + 24)); E.llama(0x82e11a68, A); E.w(o + 0x97c, algo); E.llama(0x82dfd510, o + 0x900); E.llama(0x82e029c8, o + 0xb84, A); // o + 0x97c va cambiando durante el partido: se queda como estaba
   };
-  const cero = () => { E.vuelve(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
-  const foto = () => {
+  const cero = () => { E.vuelve(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
+  // lo que pasa: el juego apunta cada suceso en un pozo por tipo; si se ha movido el puntero de escritura (+12), hay uno nuevo. Los puntos de los regates, en el objeto de estilo de cada equipo
+  const POZ = { 5: 3, 8: 2, 19: 6, 20: 11, 23: 1, 33: 7, 50: 9, 51: 9, 55: 10, 57: 8, 61: 12 }, EST = [0xabf0a180, 0xabf0a440]; let pz, bola, vel, toco, golpe, filig;
+  const pozos = () => { pz = Object.entries(POZ).map(([i, s]) => { const q = E.w(0xabd3bca0 + 28 + 8 * i); return { s, q, p: E.w(q + 12) }; }); for (const S of EST) E.w(S + 80, 0xffffffff); bola = vel = null; toco = golpe = 0; filig = [-999, -999]; };
+  const sucesos = e => { // 1 toque, 2 pase, 3 tiro, 4 bote, 5 golpe con algo que no es un jugador, 6 parada, 7 entrada, 8 robo, 9 poste, 10 bloqueo, 11 tiro fuera, 12 filigrana (valor: su número), 13 regate (valor: tipo × 8192 + puntos). En los demás, valor = fuerza, de 0 a 255
+    const s = [], hay = new Set(), b = [0, 4, 8].map(d => E.dv.getFloat32(I.balon.pos + d)), v = bola && b.map((x, i) => x - bola[i]), r = L => L ? Math.hypot(...L) : 0, f = x => Math.max(0, Math.min(255, Math.round(x * 255))) || 0, k = f(Math.max(r(v), r(vel)) / 3);
+    for (const x of pz) { const p = E.w(x.q + 12); if (p === x.p) continue; if (x.s === 12) { const j = E.w(x.p + 52), q = E.w(x.p + 56); if (j < 10 && q < 77) { s.push([12, j, q]); filig[+(j > 4)] = n; } } else hay.add(x.s); x.p = p; }
+    EST.forEach((S, l) => { const T = E.w(S + 80); if (T === 0xffffffff) return; E.w(S + 80, 0xffffffff); if (T !== 0 && T !== 2 && T !== 3) return; const p = E.w(S + 84), c = T || +(n - filig[l] <= 150); s.push([13, E.w(S + 88), ((c === 1 || c === 3) && p > 500 ? 4 : c) * 8192 + Math.min(8191, p)]); }); // las mismas reglas del juego: con filigrana si hay una en los últimos 5 s; más de 500 puntos, estilo libre
+    const pie = [3, 2, 1].find(x => hay.has(x)); if (pie) s.push([pie, -1, k]); for (const x of [6, 7, 8, 9, 10, 11]) if (hay.has(x)) s.push([x, -1, k]);
+    if (golpe && !pie && !hay.has(10)) s.push([5, -1, golpe]); golpe = 0; if (e === 12 && v && vel && r(v) < 6 && r(vel) < 6) { const h = Math.hypot(v[0] - vel[0], v[2] - vel[2]); if (h > .5 && !pie && !toco) golpe = f(h / 3) || 1; if (vel[1] < -.09 && v[1] > 0 && !pie) s.push([4, -1, f(-vel[1] / .9)]); } // botes y paredes, por cómo cambia el balón (APROX): el juego no los apunta. El toque puede llegar un tic después, así que el golpe espera uno
+    toco = !!pie; bola = b; vel = v; return s.slice(0, 8);
+  };
+  const foto = s => {
     const p = pe, F = d => E.dv.getFloat32(d) * PIE, o = usuario => { const q = E.w(usuario + 0x1c); return I.jugadores.findIndex(j => j.objeto === q); }; pe = todos(); // el esqueleto va un tic por delante del balón: se enseña el anterior. Todo girado media vuelta, como mira nuestra cámara
-    return { n, J: p.map(q => ({ x: -q.x, z: -q.z, a: q.a + Math.PI, s: q.s, h: q.h })), b: [-F(I.balon.pos), F(I.balon.pos + 4), -F(I.balon.pos + 8)], ll: P.map((p, k) => p.eq < 0 ? -1 : o(usu(k))), m: goles().map((g, i) => base[i] + g - ini[i]), e: E.w(I.estado.dir), t, fin };
+    return { n, J: p.map(q => ({ x: -q.x, z: -q.z, a: q.a + Math.PI, s: q.s, h: q.h })), s, b: [-F(I.balon.pos), F(I.balon.pos + 4), -F(I.balon.pos + 8)], ll: P.map((p, k) => p.eq < 0 ? -1 : o(usu(k))), m: goles().map((g, i) => base[i] + g - ini[i]), e: E.w(I.estado.dir), t, fin };
   };
   const tic = () => {
     const e = E.w(I.estado.dir); let L = P.map(p => { while (p.cola.length > 4) p.cola.splice(0, 2, junta(p.cola[0], p.cola[1])); const m = p.pend || p.cola.shift() || p.ult; p.pend = null; return p.eq < 0 ? CERO : m; });
     if (!e) { if (++parado === 6) E.reanuda(); else if (parado > 40) { base = goles().map((g, i) => base[i] + g - ini[i]); cero(); } } else parado = 0; // balón muerto: se sigue con el código del juego; si no quiere (descanso), saque nuevo con los mismos goles
     if (e === 2) { if (++saque > 300 && saque % 60 < 4) L = L.map(m => ({ ...m, A: true })); } else saque = 0; // 10 s sin sacar: saca solo
-    E.paso(L); if (e === 12) t++; n++; const f = foto();
+    E.paso(L); if (e === 12) t++; n++; const f = foto(sucesos(e));
     if (!fin && (cfg.tipo === 'goles' ? Math.max(...f.m) >= cfg.tope : t >= cfg.tope * 1800)) { fin = f.fin = true; setTimeout(() => { corre = false; }, 2500); }
     postMessage({ t: 'f', f });
   };

@@ -8,12 +8,12 @@
   const PC = location.protocol === 'file:'; let hay = typeof Nucleo !== 'undefined', nucleo = null, va = 0; // PC: abierto con doble clic, no desde la web · va: cuánto se ha cargado, de 0 a 1
 
   // ---------- lo elegido: un ajuste para jugar aquí y otro para las salas ----------
-  const ini = k => ({ k, p: [...EQUIPOS[k][2]] }), nuevo = () => ({ eq: [ini(0), ini(5)], pista: '1010_3', tipo: 'tiempo', tiempo: 4, goles: 3 }), CFG = { casa: nuevo(), sala: nuevo(), dos: 1, zoom: 1, nombre: '' };
+  const ini = k => ({ k, p: [...EQUIPOS[k][2]] }), nuevo = () => ({ eq: [ini(0), ini(5)], pista: '1010_3', tipo: 'tiempo', tiempo: 4, goles: 3 }), CFG = { casa: nuevo(), sala: nuevo(), dos: 1, zoom: 1, son: 1, nombre: '' };
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE)) || {}, vale = (c, sala) => c && c.eq?.length === 2 && c.eq.every(e => EQUIPOS[e.k] && !(sala && FUTBOL[EQUIPOS[e.k][3]]) && e.p?.length === 5 && new Set(e.p).size === 5 && e.p.every(id => NOMBRE[id] && !(sala && !Red.vale(id)))) && CALLES[c.pista] && TIPOS[c.tipo] && TIPOS.tiempo[1].includes(c.tiempo) && TIPOS.goles[1].includes(c.goles);
-    for (const m of ['casa', 'sala']) if (vale(d[m], m === 'sala')) CFG[m] = d[m]; CFG.dos = d.dos === 0 ? 0 : 1; if (ZOOM.some(z => z[0] === d.zoom)) CFG.zoom = d.zoom; CFG.nombre = String(d.nombre || '').slice(0, 14);
+    for (const m of ['casa', 'sala']) if (vale(d[m], m === 'sala')) CFG[m] = d[m]; CFG.dos = d.dos === 0 ? 0 : 1; CFG.son = d.son === 0 ? 0 : 1; if (ZOOM.some(z => z[0] === d.zoom)) CFG.zoom = d.zoom; CFG.nombre = String(d.nombre || '').slice(0, 14);
   } catch {}
-  Campo.cerca = CFG.zoom;
+  Campo.cerca = CFG.zoom; Son.pon(CFG.son);
   const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(CFG)); } catch {} };
   const reglas = c => ({ eqs: c.eq.map(e => [...e.p]), nom: c.eq.map(e => EQUIPOS[e.k][0]), sig: c.eq.map(e => EQUIPOS[e.k][1]), pista: c.pista, tipo: c.tipo, tope: c[c.tipo] });
 
@@ -37,7 +37,7 @@
   const bot = (a, t, c = '') => `<button data-a="${a}"${c && ` class="${c}"`}>${t}</button>`, cara = id => NOMBRE[id] ? `<img alt="" src="${Carga.en(id)}/caras/${esc(id)}.webp">` : '<img alt="">';
   const mitad = (R, q, cab, toca) => `<div class="mitad q${q}" style="--c:${COL[q]}">${cab}<div class="suelo">${R.eqs[q].map((id, i) => `<${toca ? `button data-a="hueco:${q}:${i}"` : 'div'} class="j p${i}">${cara(id)}<b>${esc(NOMBRE[id] || '')}</b><small>${ROL[i]}</small></${toca ? 'button' : 'div'}>`).join('')}</div></div>`;
   const fila = (t, k, L, v, si = manda()) => `<div class="fila" role="group" aria-label="${t}"><span>${t}</span>${L.map(([x, n]) => `<button data-a="pon:${k}:${x}" aria-pressed="${x === v}"${si ? '' : ' disabled'}>${n}</button>`).join('')}</div>`;
-  const camara = () => fila('Cámara', 'zoom', ZOOM, CFG.zoom, true); // de cada persona: también en la sala de otro
+  const camara = () => fila('Cámara', 'zoom', ZOOM, CFG.zoom, true) + fila('Sonido', 'son', [[1, 'Sí'], [0, 'No']], CFG.son, true); // de cada persona: también en la sala de otro
   const opciones = R => fila('Partido', 'tipo', Object.entries(TIPOS).map(([k, t]) => [k, t[0]]), R.tipo) + fila(R.tipo === 'goles' ? 'Hasta' : 'Dura', R.tipo === 'goles' ? 'goles' : 'tiempo', (TIPOS[R.tipo] || TIPOS.tiempo)[1].map(n => [n, (TIPOS[R.tipo] || TIPOS.tiempo)[2](n)]), R.tope) + camara();
   const progreso = () => nucleo && va < 1 ? `Preparando el partido: ${Math.round(va * 100)} %` : '', avisoMsg = () => msg ? `<p class="mal" role="alert">${esc(msg)}</p>` : '';
   const campoNombre = '<label>Tu nombre<input id="nombre" maxlength="14" autocomplete="nickname" spellcheck="false"></label>';
@@ -130,7 +130,7 @@
     aliga(q) { S.q = +q; S.p[q] = 0; if (!+q) S.p[1] = 0; pinta(focoEq()); }, aequipo(q) { S.q = +q; S.p[q] = 1; if (!+q) S.p[1] = 0; pinta(focoEq()); }, equipos() { elegir(); },
     azar() { const r = L => L[Math.random() * L.length | 0]; if (pan === 'partido') { const q = S.q, k = r(LIGAS.flatMap(L => fuera(L) ? [] : L[2])); S.k[q] = k; S.l[q] = ligaDe(k); S.p[q] = 1; pinta(focoEq()); } else { C().pista = r(Object.keys(CALLES).filter(p => p !== C().pista)); reparte(); pinta(); } },
     abre(x) { sub = x === 'alineacion' ? null : x; pinta(x === 'alineacion' ? '[data-a="hueco:0:4"]' : '.panel [aria-pressed="true"]:not(:disabled)'); },
-    pon(k, x) { if (k === 'zoom') { CFG.zoom = Campo.cerca = +x; guarda(); return pinta(); } if (k === 'dos') CFG.dos = +x; else C()[k] = k === 'tiempo' || k === 'goles' ? +x : x; reparte(); if (k === 'pista') { sub = null; pinta('[data-a="abre:recinto"]'); } else pinta(); },
+    pon(k, x) { if (k === 'zoom') { CFG.zoom = Campo.cerca = +x; guarda(); return pinta(); } if (k === 'son') { Son.pon(CFG.son = +x); guarda(); return pinta(); } if (k === 'dos') CFG.dos = +x; else C()[k] = k === 'tiempo' || k === 'goles' ? +x : x; reparte(); if (k === 'pista') { sub = null; pinta('[data-a="abre:recinto"]'); } else pinta(); },
     hueco(q, i) { hueco = [+q, +i]; abre('elige', `[data-a="pone:${C().eq[q].p[i]}"]`); },
     pone(id) { const [q, i] = hueco, p = C().eq[q].p, j = p.indexOf(id); if (j >= 0) p[j] = p[i]; p[i] = id; reparte(); vuelve(); }, // si ya estaba en el equipo, se cambian el puesto: nadie sale dos veces
     mio(q) { Red.equipo(+q); }, ala() { Red.ala(); },
@@ -140,12 +140,14 @@
   };
   const vuelve = () => { const h = hueco; hueco = null; abre(modo === 'sala' ? 'sala' : 'config', h ? `[data-a="hueco:${h.join(':')}"]` : true); };
   const atras = () => {
+    Son.da('atras', .5); tSon = performance.now();
     if ((pan === 'config' || pan === 'sala') && (sub || document.activeElement?.closest('.panel'))) { const x = sub || 'alineacion'; sub = null; return pinta(`[data-a="abre:${x}"]`); } if (pan === 'config') return elegir(1);
     if (pan === 'partido') { if (S.p[S.q]) S.p[S.q]--; else if (S.q) { S.q = 0; S.p = [1, 0]; } else if (modo === 'sala') return vuelve(); else return inicio(); return pinta(focoEq()); }
     if (pan === 'pausa') sigue(); else if (pan === 'elige') vuelve(); else if (pan === 'controles') abre(de, '[data-a="controles"]'); else if (pan === 'sala') $('[data-a="sal"]').focus(); else if (pan === 'fin') { if (modo === 'casa') A.sal(); }
     else if (pan === 'carga') { vez++; if (carga === 'red') { Red.sal(); inicio(); } else if (modo === 'casa') A.sal(); else if (carga === 'nucleo') abre('sala'); } else if (pan !== 'inicio') { sinHash(); inicio(); }
   };
-  const pulsa = b => { if (!b || b.disabled) return; if (b.href) { location.href = b.href; return; } const [a, ...x] = (b.dataset.a || '').split(':'); A[a]?.(...x); };
+  let tSon = 0; // al pulsar cambia el foco: que no suenen las dos cosas
+  const pulsa = b => { if (!b || b.disabled) return; if (b.dataset.a !== 'atras') Son.da(b.dataset.a === 'sal' ? 'atras' : 'acepta', .5); tSon = performance.now(); if (b.href) { location.href = b.href; return; } const [a, ...x] = (b.dataset.a || '').split(':'); A[a]?.(...x); };
 
   // ---------- teclado y mando ----------
   const ve = c => { // al botón más cercano en esa dirección
@@ -173,7 +175,7 @@
     init() {
       const m = $('#menu'); m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { e.preventDefault(); pulsa(b); } });
       m.addEventListener('mouseover', e => { const b = e.target.closest(':is(.casillas, .men) button'); if (b && !b.disabled && b !== document.activeElement) b.focus({ preventScroll: true }); }); // como con el mando: lo señalado es lo elegido
-      m.addEventListener('focusin', e => { const [a, q, i] = (e.target.dataset.a || '').split(':'); if (pan !== 'partido' || !S || S.q !== +q) return; if (a === 'liga') S.l[q] = +i; else if (a === 'equipo') S.k[q] = +i; else return; parcha(); }); m.addEventListener('submit', e => e.preventDefault());
+      m.addEventListener('focusin', e => { if (performance.now() - tSon > 80) Son.da('mueve', .35); const [a, q, i] = (e.target.dataset.a || '').split(':'); if (pan !== 'partido' || !S || S.q !== +q) return; if (a === 'liga') S.l[q] = +i; else if (a === 'equipo') S.k[q] = +i; else return; parcha(); }); m.addEventListener('submit', e => e.preventDefault());
       m.addEventListener('input', e => { if (e.target.id !== 'busca') return; const P = llano(e.target.value).split(/\s+/); let n = 0; for (const b of m.querySelectorAll('.rejilla button')) if (!(b.hidden = !P.every(p => b.dataset.t.includes(p)))) n++; $('#nadie').hidden = n > 0; $('.rejilla').scrollTop = 0; });
       for (const e of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(e, () => { if (['controles', 'partido', 'config', 'sala'].includes(pan)) pinta(); else if (e === 'gamepaddisconnected' && modo === 'casa') pausa(); });
       addEventListener('blur', () => { if (modo === 'casa') pausa(); }); addEventListener('hashchange', () => { if (!Red.rol && !o) this.enlace(); });
