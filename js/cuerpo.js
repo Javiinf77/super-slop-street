@@ -22,7 +22,7 @@
   globalThis.Cuerpo = class {
     static mat = mat; static textura = textura; // también las usa js/original.js
     constructor(id) {
-      const M = this.M = MODELS[id], at = this.at = {}, R = medidas(id); if (R && !M.geo) ensancha(M, R.g); M.bones.forEach(([n, , x, y, z]) => { at[n] = V3(x, y, z); });
+      const M = this.M = MODELS[id], at = this.at = {}, R = medidas(id); if (R && !M.geo) ensancha(M, R.g); M.bones.forEach(([n, , x, y, z, , , , , mx, my, mz]) => { at[n] = mx === undefined ? V3(x, y, z) : V3(mx, my, mz); }); // Naruto: la malla viene con los brazos caídos y el hueso trae aparte su giro y su sitio en ella (mx, my, mz)
       if (!M.geo) {
         const g = M.geo = new THREE.BufferGeometry(), set = (n, s, T, c) => g.setAttribute(n, new THREE.BufferAttribute(unb64(s, T), c)); g.setAttribute('position', new THREE.BufferAttribute(M.pos.buffer ? M.pos : unb64(M.pos, Float32Array), 3)); set('normal', M.nor, Float32Array, 3); set('uv', M.uv, Float32Array, 2); set('skinIndex', M.ji, Uint8Array, 4); set('skinWeight', M.jw, Float32Array, 4);
         g.setIndex(new THREE.BufferAttribute(unb64(M.idx, Uint16Array), 1)); M.groups.forEach(([s, c], i) => g.addGroup(s, c, i)); g.computeBoundingBox();
