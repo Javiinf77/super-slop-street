@@ -1,0 +1,59 @@
+/* Menú y marcador de partido.html. Todo es CSS: una pista pintada en el suelo vista desde arriba. Nada sacado del disco */
+@font-face { font-family: Fredoka; src: url(lib/fredoka.woff2) format('woff2'); font-weight: 300 700; }
+:root { --tinta: #10242b; --suelo: #1b6d68; --borde: #114a4b; --raya: #a9d6c4; --papel: #f6f2e4; --rojo: #dd3d18; }
+* { box-sizing: border-box; margin: 0; } html { font-size: clamp(9px, min(1.05vw, 1.9vh), 26px); }
+body { font-family: Fredoka, 'Trebuchet MS', sans-serif; font-weight: 500; color: var(--papel); background: var(--tinta); overflow: hidden; height: 100vh; user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; } [hidden] { display: none !important; }
+
+/* ---- piezas ---- */
+button, input, a { font: inherit; color: inherit; } button, a { border: 0; cursor: pointer; text-decoration: none; }
+#menu { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 2.2rem 3rem; font-size: 1.5rem; line-height: 1.25; background: var(--borde); scrollbar-color: var(--raya) transparent; }
+#menu :is(button, a) { background: var(--tinta); border-radius: .6rem; padding: .7rem 1.5rem; font-weight: 600; } #menu :is(button, a):hover:not(:disabled) { background: #24505a; } #menu .si { background: var(--rojo); } #menu .si:hover { background: #f0522c; }
+#menu :is(button, input, a):focus { outline: .35rem solid var(--papel); outline-offset: .15rem; } #menu button:disabled { cursor: default; }
+h1 { font-size: 2.8rem; line-height: 1.05; font-weight: 700; } h2 { font-size: 2.1rem; line-height: 1.05; font-weight: 600; } nav { display: flex; align-items: center; gap: 1.8rem; } nav p { margin-left: auto; text-align: right; }
+input { user-select: text; background: var(--papel); color: var(--tinta); border: 0; border-radius: .6rem; padding: .8rem 1.2rem; font-weight: 600; min-width: 0; } input::placeholder { color: #5b6e70; }
+.mal { background: var(--papel); color: #8f220a; border-radius: .6rem; padding: .8rem 1.2rem; font-weight: 600; }
+.barra { height: .8rem; border-radius: .4rem; background: var(--tinta); overflow: hidden; } .barra i { display: block; height: 100%; background: var(--papel); }
+
+/* ---- la pista: cada equipo en su campo, con el área de su color ---- */
+.pista { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; } .mitad { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.suelo { position: relative; flex: 1; min-height: 24rem; background: var(--suelo); border: .35rem solid var(--raya); overflow: hidden; } .q0 .suelo { border-right-width: .18rem; border-radius: 1rem 0 0 1rem; } .q1 .suelo { border-left-width: .18rem; border-radius: 0 1rem 1rem 0; }
+.suelo::before, .suelo::after { content: ''; position: absolute; top: 50%; translate: 0 -50%; border: .35rem solid var(--raya); } .suelo::before { height: 62%; width: 21%; background: var(--c); } .suelo::after { height: 14rem; width: 14rem; border-radius: 50%; }
+.q0 .suelo::before { left: -.35rem; } .q1 .suelo::before { right: -.35rem; } .q0 .suelo::after { right: -7.2rem; } .q1 .suelo::after { left: -7.2rem; }
+.j { position: absolute; z-index: 1; width: 10.4rem; translate: -50% -50%; left: var(--x); top: var(--y); display: grid; justify-items: center; text-align: center; } #menu button.j { background: none; padding: 0; border-radius: 1rem; }
+.j img { width: 7rem; height: 7rem; border-radius: 50%; object-fit: cover; background: var(--tinta); border: .35rem solid var(--c); } #menu button.j:hover img { border-color: var(--papel); }
+.j b { font-size: 1.25rem; line-height: 1.1; font-weight: 600; background: var(--tinta); border-radius: .5rem; padding: .25rem .7rem; margin-top: -.9rem; max-width: 100%; } .j small { font-size: 1.1rem; background: var(--tinta); border-radius: 0 0 .5rem .5rem; padding: 0 .7rem .2rem; margin-top: -.2rem; color: var(--raya); }
+.p0 { --y: 50%; --x: 36%; } .p1 { --y: 23%; --x: 59%; } .p2 { --y: 77%; --x: 59%; } .p3 { --y: 50%; --x: 83%; } .p4 { --y: 50%; --x: 11.5%; } .q1 .p0 { --x: 64%; } .q1 :is(.p1, .p2) { --x: 41%; } .q1 .p3 { --x: 17%; } .q1 .p4 { --x: 88.5%; }
+
+/* ---- inicio ---- */
+.inicio section { display: grid; grid-template-columns: 34rem minmax(0, 1fr); gap: 4rem; min-height: 100%; } .inicio .lista { display: grid; align-content: center; gap: 1.1rem; } .inicio h1 { font-size: 6.4rem; line-height: .88; margin-bottom: 1.6rem; } .inicio h1 b { display: block; color: #ffe23d; }
+.inicio .lista button { font-size: 1.9rem; text-align: left; padding: 1rem 1.8rem; } #menu.inicio .lista .si { font-size: 2.6rem; } #menu.inicio .lista a { justify-self: start; background: none; padding: .3rem .4rem; text-decoration: underline; } .inicio [data-va] { min-height: 1.9rem; }
+.inicio .suelo { border-radius: 1rem 0 0 1rem; margin: -2.2rem -3rem -2.2rem 0; border-right: 0; border-block: 0; } .inicio .suelo::after { height: 24rem; width: 24rem; right: -12rem; } .inicio .j { width: 14rem; } .inicio .j img { width: 11rem; height: 11rem; } .inicio .j small { display: none; } .inicio .j b { font-size: 1.5rem; }
+
+/* ---- equipos y sala ---- */
+.monta { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.6rem; min-height: 100%; } .mitad header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem 1.2rem; padding: 0 1rem; } .mitad header h2 { min-width: 17rem; text-align: center; border-bottom: .4rem solid var(--c); padding-bottom: .2rem; } .mitad header button { font-size: 2rem; line-height: 1; padding: .4rem 1.3rem .7rem; }
+.mitad header p { flex-basis: 100%; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; min-height: 2.6rem; } .mitad header p span { background: var(--papel); color: var(--tinta); border-radius: 2rem; padding: .2rem 1.1rem; font-weight: 600; } .mitad header p .yo { background: var(--c); } #menu .mitad header p button { font-size: 1.3rem; line-height: 1.25; padding: .3rem 1.1rem; }
+.monta > footer { display: flex; align-items: center; justify-content: space-between; gap: 2rem; } .monta > footer > div { display: flex; flex-wrap: wrap; gap: .9rem 2.6rem; } .fila { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; } .fila span { margin-right: .4rem; color: var(--raya); } #menu .fila button { padding: .5rem 1.1rem; } #menu .fila [aria-pressed="true"] { background: var(--papel); color: var(--tinta); }
+#menu .fila button:disabled:not([aria-pressed="true"]) { opacity: .45; } #menu .monta > footer > .si { flex: none; min-width: 18rem; font-size: 2.6rem; padding: 1.1rem 2.4rem; } .monta > footer small { display: block; font-size: 1.15rem; font-weight: 500; } .monta small:empty { display: none; }
+.codigo { letter-spacing: .25em; font-size: 4rem; line-height: .8; vertical-align: -.35rem; margin-left: .6rem; user-select: text; color: #ffe23d; }
+
+/* ---- elegir jugador ---- */
+#menu.elige { overflow: hidden; } .elige section { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.6rem; height: 100%; } .elige input { margin-left: auto; width: 26rem; } .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); grid-auto-rows: max-content; gap: 1rem; overflow: auto; padding: .6rem; scrollbar-color: var(--raya) transparent; }
+#menu .rejilla button { padding: 0 0 .7rem; display: grid; align-content: start; justify-items: center; gap: .3rem; overflow: hidden; } .rejilla img { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--suelo); } .rejilla b { font-size: 1.25rem; line-height: 1.1; font-weight: 600; padding: 0 .5rem; } .rejilla small { font-size: 1.1rem; color: var(--raya); } #menu .rejilla .ya { box-shadow: inset 0 0 0 .3rem var(--raya); }
+
+/* ---- cajas sueltas: crear, unirse, carga, controles, pausa y final ---- */
+.caja { width: min(46rem, 100%); min-height: 100%; margin: auto; display: grid; align-content: center; gap: 1.6rem; } .caja h1 { font-size: 4rem; } .caja label { display: grid; gap: .5rem; } .caja input { font-size: 2.2rem; } #codigo { text-transform: uppercase; letter-spacing: .2em; } #codigo::placeholder { text-transform: none; letter-spacing: 0; } .caja footer, .fin footer { display: flex; flex-wrap: wrap; gap: 1.2rem; } .caja footer button, .fin footer button { font-size: 1.9rem; padding: .9rem 2.2rem; }
+.controles section { max-width: 100rem; margin: auto; display: grid; gap: 1.6rem; } .tablas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); gap: 2rem 5rem; align-items: start; } table { border-collapse: collapse; width: 100%; font-size: 1.45rem; } caption { text-align: left; font-size: 2.1rem; font-weight: 600; padding-bottom: .6rem; } th, td { text-align: left; font-weight: 500; padding: .35rem 1rem .35rem 0; border-top: .1rem solid var(--suelo); } td { font-weight: 600; text-align: right; padding-right: 0; }
+#menu.pausa { right: auto; width: 34rem; max-width: 100%; } .lado { display: grid; align-content: center; gap: 1.2rem; min-height: 100%; } .lado h1 { font-size: 4.6rem; } .lado button { font-size: 1.9rem; text-align: left; padding: 1rem 1.8rem; }
+.fin section { min-height: 100%; display: grid; justify-items: center; align-content: center; gap: 3.4rem; text-align: center; } .fin h1 { font-size: 5rem; } .res { display: grid; grid-template-columns: 1fr 1fr; width: min(76rem, 100%); background: var(--suelo); border: .35rem solid var(--raya); border-radius: 1rem; } .res div { padding: 2rem; display: grid; justify-items: center; gap: 1rem; } .res div + div { border-left: .35rem solid var(--raya); } .res strong { font-size: 13rem; line-height: .85; font-weight: 700; } .res h2 { border-bottom: .5rem solid var(--c); padding-bottom: .3rem; } .fin footer { justify-content: center; align-items: center; }
+
+/* ---- durante el partido: fondos lisos, sin transparencias ni animaciones, para no gastar fotogramas ---- */
+#marcador, #gol, #saque { position: fixed; pointer-events: none; z-index: 2; }
+#marcador { top: 1.4rem; left: 50%; translate: -50%; display: flex; align-items: center; gap: 1.3rem; background: var(--tinta); border-radius: .8rem; padding: .5rem 1.6rem; font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; } #marcador b { font-weight: 600; border-bottom: .4rem solid var(--c); } #marcador strong { font-size: 3rem; line-height: 1; font-weight: 700; } #marcador span { min-width: 5.4rem; text-align: center; }
+#gol { top: 15vh; left: 50%; translate: -50%; font-size: 12rem; line-height: 1; font-weight: 700; -webkit-text-stroke: 2rem var(--tinta); paint-order: stroke fill; } #saque { bottom: 3rem; left: 50%; translate: -50%; background: var(--tinta); border-radius: .8rem; padding: .7rem 1.8rem; font-size: 1.8rem; white-space: nowrap; }
+
+/* ---- móvil ---- */
+@media (max-width: 760px) {
+  html { font-size: 10px; } #menu { padding: 1.6rem; } nav { flex-wrap: wrap; gap: 1rem; } nav p { margin: 0; text-align: left; flex-basis: 100%; } .pista { grid-template-columns: 1fr; gap: 1.6rem; } .suelo { min-height: 34rem; } .mitad .suelo { border-width: .35rem; border-radius: 1rem; } .monta > footer { flex-direction: column; align-items: stretch; }
+  .j { width: 8.6rem; } .p4 { --x: 13%; } .q1 .p4 { --x: 87%; } .p0 { --x: 41%; } .q1 .p0 { --x: 59%; } .p1, .p2 { --x: 62%; } .q1 :is(.p1, .p2) { --x: 38%; } .j img { width: 6rem; height: 6rem; } .inicio section { grid-template-columns: 1fr; } .inicio .mitad { display: none; } .elige input { margin: 0; width: 100%; } .res strong { font-size: 9rem; } #gol { font-size: 8rem; } #saque { white-space: normal; width: 90%; text-align: center; } #marcador { font-size: 1.7rem; }
+}
