@@ -17,9 +17,9 @@ const Red = {
     const R = { ...a }, dos = (L, f) => Array.isArray(L) && L.length === 2 && L.every(f);
     if (dos(r?.eqs, e => Array.isArray(e) && e.length === 5 && e.every(id => this.vale(id)))) R.eqs = r.eqs.map(e => [...e]);
     if (dos(r?.nom, n => typeof n === 'string')) R.nom = r.nom.map(n => this.limpia(n, 24, 'Equipo')); if (dos(r?.sig, n => typeof n === 'string')) R.sig = r.sig.map(n => this.limpia(n, 4, 'EQ'));
-    if (r?.pista === null || /^\d{4}_\d$/.test(r?.pista)) R.pista = r.pista; if (r?.tipo === 'tiempo' || r?.tipo === 'goles') R.tipo = r.tipo; if (r?.tope >= 1 && r.tope <= 99) R.tope = Math.round(r.tope); return R;
+    if (r?.pista === null || /^\d{4}_\d$/.test(r?.pista)) R.pista = r.pista; if (r?.tipo === 'tiempo' || r?.tipo === 'goles') R.tipo = r.tipo; if (r?.tope >= 1 && r.tope <= 99) R.tope = Math.round(r.tope); if ([0, 1, 2].includes(r?.balon)) R.balon = r.balon; if (r?.dibujo === '' || BALONES.some(b => b[0] === r?.dibujo)) R.dibujo = r.dibujo; return R;
   },
-  ini() { const [a, b] = [EQUIPOS[0], EQUIPOS[5]]; return { eqs: [[...a[2]], [...b[2]]], nom: [a[0], b[0]], sig: [a[1], b[1]], pista: '1010_3', tipo: 'tiempo', tope: 3 }; },
+  ini() { const [a, b] = [EQUIPOS[0], EQUIPOS[5]]; return { eqs: [[...a[2]], [...b[2]]], nom: [a[0], b[0]], sig: [a[1], b[1]], pista: '1010_3', tipo: 'tiempo', tope: 3, balon: 0, dibujo: '' }; },
   ver() { let h = 0; for (const [id] of PLANTEL) if (this.vale(id)) for (const c of id) h = h * 31 + c.charCodeAt() | 0; return RED_V + ':' + h; }, // las dos copias del juego tienen que ser iguales
   lee(s) { try { const d = typeof s === 'string' && s.length < 9000 && JSON.parse(s); return d && typeof d === 'object' ? d : null; } catch { return null; } },
   pon(c, s, lim = 6e4) { try { if (c?.open && !(c.dataChannel?.bufferedAmount > lim)) c.send(typeof s === 'string' || s instanceof ArrayBuffer ? s : JSON.stringify(s)); } catch { } }, // si la red se atasca, mejor saltárselo que encolarlo
@@ -98,7 +98,7 @@ const Red = {
   cambia(r) { if (this.rol === 'invitado' || !this.R) return; const R = this.reglas(r, this.R); if (JSON.stringify(R) === JSON.stringify(this.R)) return; this.R = R; this.sala(); }, // sin cambios no avisa: el menú llama aquí desde alCambiar,
   empieza() { // también la revancha, con el partido anterior ya terminado
     if (this.rol !== 'anfitrion' || this.G && !this.G.fin) return; this.quita(); const R = this.R, v = this.P[0].eq, da = L => v ? [L[1], L[0]] : [...L]; // la persona 0 es el anfitrión y siempre va con el equipo 0
-    const o = { eqs: da(R.eqs), nom: da(R.nom), sig: da(R.sig), pista: R.pista, tipo: R.tipo, tope: R.tope, gente: this.P.map(p => ({ n: p.n, eq: p.eq ^ v })) }, ids = this.P.map(p => p.id);
+    const o = { eqs: da(R.eqs), nom: da(R.nom), sig: da(R.sig), pista: R.pista, tipo: R.tipo, tope: R.tope, balon: R.balon, dibujo: R.dibujo, gente: this.P.map(p => ({ n: p.n, eq: p.eq ^ v })) }, ids = this.P.map(p => p.id);
     this.g = this.g % 255 + 1; this.lanza(this.g, { ...o, yo: [0], red: 'anfitrion' }, ids); this.sala();
   },
   listos() { // arranca cuando están todos, o a los 15 s sin esperar a nadie más

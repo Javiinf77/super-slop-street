@@ -1,19 +1,19 @@
 'use strict';
 // ===== CAMPO: dibuja el partido a los fotogramas que dé la pantalla y recoge los mandos. No calcula nada: las fotos llegan del núcleo (hilo aparte) o, si se juega en la sala de otro, de la red =====
-// opciones de Campo.juega: { eqs, nom, sig, pista, tipo, tope, gente: [{ n, eq }], yo: [personas de este ordenador], red: null | 'anfitrion' | 'invitado' }
+// opciones de Campo.juega: { eqs, nom, sig, pista, tipo, tope, balon (0 normal, 1 blando, 2 ligero), dibujo (uno de BALONES o ''), gente: [{ n, eq }], yo: [personas de este ordenador], red: null | 'anfitrion' | 'invitado' }
 const Campo = {
   COL: ['#ffe23d', '#ff4fa8'], esc: null, C: [], o: null, jugando: false, datos: { fps: 0, ms: 0, p95: 0 }, alFoto: null, alMando: null, alMarcador: null, alFallo: null, turno: 0, P: false, cerca: 1, L: [], idos: new Set(), s: new Float32Array(58),
   async juega(o) {
     this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = o.pista, nuevo = !this.esc, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
     if (nuevo) this.oye();
-    const [D] = await Promise.all([Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
+    const [D, , pel] = await Promise.all([Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), o.dibujo ? Carga.balon(o.dibujo).catch(() => null) : null, ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
     if (this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; }
-    this.C = QUIEN.map(q => MODELS[q].orig ? new Original(q) : new Cuerpo(q)); this.orig = this.C.reduce((s, B, i) => s | !!B.k?.boneMatrices << i, 0); /* futbolistas del juego, un bit cada uno: para la red */ for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
+    esc.ponBalon(pel); this.C = QUIEN.map(q => MODELS[q].orig ? new Original(q) : new Cuerpo(q)); this.orig = this.C.reduce((s, B, i) => s | !!B.k?.boneMatrices << i, 0); /* futbolistas del juego, un bit cada uno: para la red */ for (const B of this.C) { B.g.visible = false; esc.s.add(B.g); } esc.aros(this.C.map((_, i) => this.COL[+(i > 4)])); esc.A.forEach(a => { a.visible = false; });
     this.o = o; this.quien = QUIEN; this.F = new Flujo(fuera ? 1.3 : .8); this.bx = null; this.e = 12; this.antes = this.tM = 0; this.ac = null; this.nom(o); Mandos.suelta(); Mandos.calla = true; this.S = []; Son.calle = sitio.slice(0, 4).replace('1129', '1046'); /* el disco no trae ambiente para la 1129: el de París (APROX) */
     if (!fuera) { Nucleo.foto = f => { this.llega(f); this.alFoto?.(f); }; Nucleo.mal = m => { this.para(); this.alFallo?.(m); }; }
     this.jugando = true; this.reloj = setInterval(() => this.manda(), fuera ? 1000 / 30 : 1000 / 60); esc.r.setAnimationLoop(t => this.pinta(t)); if (!o.red) this.arranca();
   },
-  arranca() { const o = this.o; if (o && o.red !== 'invitado') Nucleo.di({ t: 'juega', cfg: { tipo: o.tipo, tope: o.tope }, q: this.quien.map(q => FICHAS[q]), k: this.C.map(B => B.talla || 1), eq: o.gente.map((g, k) => this.idos.has(k) ? -1 : g.eq) }); },
+  arranca() { const o = this.o; if (o && o.red !== 'invitado') Nucleo.di({ t: 'juega', cfg: { tipo: o.tipo, tope: o.tope, balon: o.balon | 0 }, q: this.quien.map(q => FICHAS[q]), k: this.C.map(B => B.talla || 1), eq: o.gente.map((g, k) => this.idos.has(k) ? -1 : g.eq) }); },
   para() { this.turno++; Son.fondo(-1); Rotulo.quita(); this.jugando = this.P = false; clearInterval(this.reloj); if (typeof Nucleo !== 'undefined') { Nucleo.di({ t: 'para' }); Nucleo.foto = Nucleo.mal = null; } this.esc?.r.setAnimationLoop(null); this.C.forEach(B => B.fuera()); this.C = []; this.L?.forEach(e => e?.remove()); this.L = []; this.idos = new Set(); this.o = null; },
   pausa(si) { if (!this.jugando || this.o.red || si === this.P) return; this.P = si; Mandos.suelta(); Mandos.calla = true; Nucleo.di({ t: 'anda', si: !si }); if (si) { Son.fondo(-1); Rotulo.quita(); } },
   foto(f) { if (this.jugando) this.llega(f); }, llega(f) { this.F.pon(f); if (f.s?.length) this.S.push(f); },

@@ -10,6 +10,7 @@ const Carga = {
   // las imágenes se decodifican aquí: después, crear el personaje es inmediato
   // con js/original.js delante, los futbolistas son los del juego tal cual (assets/originales)
   model(id) { const o = typeof Original !== 'undefined' && Object.values(FUTBOL).some(e => id in e[2]); return this.once('m/' + id, () => Promise.all([this.js(o ? 'originales' : 'modelos', id, MODELS), o && this.js('originales', 'huesos', MODELS)]).then(([M]) => M).then(async M => { M.img = await Promise.all(M.tex.map(u => { const i = new Image(); i.src = u; return i.decode().then(() => i); })); M.tex = null; return M; })); },
+  balon(id) { return this.once('b/' + id, async () => { const M = await this.js('balones', id, MODELS), i = new Image(); i.src = M.tex[0]; await i.decode(); return { ...M, img: i }; }); }, // los balones del disco
   has(id) { return !!MODELS[id]?.img; },
 };
 // ===== PLANTEL: archivo del modelo → nombre (y forma) =====
