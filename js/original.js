@@ -15,14 +15,20 @@
     const D = new Float32Array((C1 - C0) * 7), A = new THREE.Matrix4(), B = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3(), r = new THREE.Quaternion();
     for (let i = C0; i < C1; i++) { A.fromArray(ib, H.par[i] * 16); B.fromArray(ib, i * 16); A.elements[15] = B.elements[15] = 1; /* en el archivo vienen a 0 */ B.invert().premultiply(A).decompose(p, q, e); r.fromArray(H.f.q, i * 4).invert(); q.multiply(r); const o = (i - C0) * 7; q.toArray(D, o); for (let c = 0; c < 3; c++) D[o + 4 + c] = p.getComponent(c) / 30.48 - H.f.t[i * 3 + c]; } return D;
   };
+  // otra equipación (js/equipaciones.js → M.ropa[k]): la malla del futbolista con otra camiseta, si cambia el cuello, y sus dos texturas. El resto se comparte. Los trozos acaban siempre en camiseta, pantalón y medias, piel, botas
+  const viste = (M, R) => { const c = M.map.length - 4; R.map = M.map.slice(); R.map[c] = Cuerpo.textura(R.img[0]); R.map[c + 1] = Cuerpo.textura(R.img[1]); R.geo = M.geo; if (!R.malla) return;
+    const V = M.geo, g = R.geo = new THREE.BufferGeometry(), une = (a, b) => { const o = new a.constructor(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, n = V.attributes.position.count, I = V.index.array, J = unb64(R.malla.idx, Uint16Array).map(i => i + n);
+    for (const k in V.attributes) { const a = V.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(une(a.array, unb64(R.malla[k], a.array.constructor)), a.itemSize, a.normalized)); } g.setIndex(new THREE.BufferAttribute(une(I, J), 1)); V.groups.forEach((G, i) => i === c ? g.addGroup(I.length, J.length, i) : g.addGroup(G.start, G.count, i)); };
   globalThis.Original = class {
-    constructor(id) {
+    // eq: equipación (0 = la de siempre). Las demás, solo si antes se ha pedido EQUIPACIONES.trae(id, eq)
+    constructor(id, eq = 0) {
       const M = MODELS[id], H = huesos(); if (!M.geo) {
         const g = M.geo = new THREE.BufferGeometry(), set = (n, s, T, c, z) => g.setAttribute(n, new THREE.BufferAttribute(unb64(s, T), c, z)); set('position', M.pos, Float32Array, 3); set('normal', M.nor, Int8Array, 3, true); set('uv', M.uv, Float32Array, 2); set('skinIndex', M.ji, Uint8Array, 4); set('skinWeight', M.jw, Uint8Array, 4, true);
         g.setIndex(new THREE.BufferAttribute(unb64(M.idx, Uint16Array), 1)); M.groups.forEach(([s, c], i) => g.addGroup(s, c, i)); M.map = M.img.map(Cuerpo.textura); M.pos = M.nor = M.uv = M.ji = M.jw = M.idx = null;
         const ib = M.inv = H.f.ib.slice(); ib.set(unb64(M.ib, Float32Array), C0 * 16); M.cara = cara(H, ib);
       }
-      this.M = M; this.alto = 1.8; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(M.geo, M.map.map(t => Cuerpo.mat({ map: t, alphaTest: .4, side: 2 }, .15))); m.castShadow = true; m.frustumCulled = false;
+      const R = eq && M.ropa?.[eq] || M; if (!R.map) viste(M, R);
+      this.M = M; this.alto = 1.8; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(R.geo, R.map.map(t => Cuerpo.mat({ map: t, alphaTest: .4, side: 2 }, .15))); m.castShadow = true; m.frustumCulled = false;
       const B = Array.from({ length: N }, () => new THREE.Bone()), k = this.k = new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())); k.update = () => { if (k.boneTexture) k.boneTexture.needsUpdate = true; }; m.bind(k, new THREE.Matrix4()); this.g.add(m); // las matrices las escribe pinta, ya en el campo
     }
     // a, b: los 150 huesos del núcleo en dos tics seguidos (8 números: giro, posición y escala) · u: fracción entre los dos
