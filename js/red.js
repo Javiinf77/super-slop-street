@@ -12,7 +12,7 @@ const Red = {
 
   // --- limpieza de lo que llega de fuera ---
   limpia(s, n = 14, d = 'Jugador') { return [...String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim() || d; },
-  vale(id) { return PLANTEL.some(p => p[0] === id) && !Object.values(FUTBOL).some(e => id in e[2]); }, // los futbolistas no están en la página pública
+  vale(id) { return PLANTEL.some(p => p[0] === id) && !Object.values(FUTBOL).some(e => id in e[2]); }, // sin futbolistas: habría que mandar sus huesos
   reglas(r, a) { // las de la sala, con lo que valga de r encima de las que había
     const R = { ...a }, dos = (L, f) => Array.isArray(L) && L.length === 2 && L.every(f);
     if (dos(r?.eqs, e => Array.isArray(e) && e.length === 5 && e.every(id => this.vale(id)))) R.eqs = r.eqs.map(e => [...e]);

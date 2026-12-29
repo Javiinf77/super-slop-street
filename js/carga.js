@@ -184,5 +184,19 @@ const EQUIPOS = [
   ["Villanos de cine","CIN",["bojack","salza","zangya","super_janemba","slug"]],
   ["Gigantes","GIG",["broly_legendary_super_saiyan","android_13_fusion","great_ape_vegeta","super_trunks","hirudegarn"]],
 ];
-const FUTBOL = {};
+// ===== FUTBOLISTAS del disco (herramientas\\futbolistas): equipo → [nombre, siglas, { modelo: jugador }]. Los cinco primeros son el titular. El escudo es assets/escudos/<equipo>.webp =====
+const FUTBOL = {
+  bar: ["Barcelona","BAR",{"puyol_bar":"Puyol","iniesta_bar":"Iniesta","xavi_bar":"Xavi","messi_bar":"Lionel Messi","valdes_bar":"Victor Valdés","pique_bar":"Piqué","villa_bar":"David Villa","alves_bar":"Dani Alves","cesc_bar":"Cesc Fàbregas"}],
+  rma: ["Real Madrid","RMA",{"ramos_rma":"Sergio Ramos","ozil_rma":"Mesut Özil","cristiano_rma":"Cristiano Ronaldo","benzema_rma":"Karim Benzema","casillas_rma":"Casillas","pepe_rma":"Pepe","kaka_rma":"Kaká","xabialonso_rma":"Xabi Alonso","higuain_rma":"Gonzalo Higuaín"}],
+  mci: ["Manchester City","MCI",{"kompany_mci":"Vincent Kompany","silva_mci":"David Silva","yayatoure_mci":"Yaya Touré","aguero_mci":"Sergio Agüero","hart_mci":"Joe Hart","balotelli_mci":"Mario Balotelli","dzeko_mci":"Edin Džeko","nasri_mci":"Samir Nasri"}],
+  bay: ["Bayern de Múnich","BAY",{"boateng_bay":"Jérôme Boateng","robben_bay":"Arjen Robben","ribery_bay":"Franck Ribéry","mariogomez_bay":"Mario Gomez","neuer_bay":"Manuel Neuer","lahm_bay":"Philipp Lahm","schweinsteiger_bay":"Bastian Schweinsteiger","muller_bay":"Thomas Müller"}],
+  che: ["Chelsea","CHE",{"terry_che":"John Terry","lampard_che":"Frank Lampard","essien_che":"Michaël Essien","drogba_che":"Didier Drogba","cech_che":"Petr Čech","torres_che":"Fernando Torres","ashleycole_che":"Ashley Cole"}],
+  liv: ["Liverpool","LIV",{"agger_liv":"Agger","gerrard_liv":"Steven Gerrard","downing_liv":"Stewart Downing","kuyt_liv":"Dirk Kuyt","reina_liv":"Pepe Reina","joseenrique_liv":"José Enrique"}],
+  mil: ["Milan","MIL",{"thiagosilva_mil":"Thiago Silva","robinho_mil":"Robinho","seedorf_mil":"Clarence Seedorf","ibrahimovic_mil":"Zlatan Ibrahimović","abbiati_mil":"Christian Abbiati","nesta_mil":"Alessandro Nesta","pato_mil":"Alexandre Pato"}],
+  int: ["Inter","INT",{"zanetti_int":"Javier Zanetti","sneijder_int":"Wesley Sneijder","cambiasso_int":"Esteban Cambiasso","forlan_int":"Diego Forlán","juliocesar_int":"Júlio César","maicon_int":"Maicon"}],
+  juv: ["Juventus","JUV",{"chiellini_juv":"Giorgio Chiellini","pirlo_juv":"Andrea Pirlo","marchisio_juv":"Claudio Marchisio","delpiero_juv":"Del Piero","buffon_juv":"Gianluigi Buffon"}],
+  esp: ["España","ESP",{"pique_esp":"Piqué","iniesta_esp":"Iniesta","xavi_esp":"Xavi","torres_esp":"Fernando Torres","casillas_esp":"Casillas","villa_esp":"David Villa","ramos_esp":"Sergio Ramos","silva_esp":"David Silva"}],
+  bra: ["Brasil","BRA",{"thiagosilva_bra":"Thiago Silva","kaka_bra":"Kaká","robinho_bra":"Robinho","pato_bra":"Alexandre Pato","juliocesar_bra":"Júlio César","alves_bra":"Dani Alves"}],
+  ley: ["Leyendas","LEY",{"hierro_ley":"Fernando Hierro","zico_ley":"Zico","cantona_ley":"Eric Cantona","butragueno_ley":"Butragueño","taffarel_ley":"Cláudio Taffarel","matthaus_ley":"Lothar Matthäus","rivelino_ley":"Roberto Rivelino","milla_ley":"Roger Milla"}],
+};
 for (const [c, [n, g, J]] of Object.entries(FUTBOL)) { EQUIPOS.push([n, g, Object.keys(J).slice(0, 5), c]); for (const id in J) PLANTEL.push([id, J[id]]); }

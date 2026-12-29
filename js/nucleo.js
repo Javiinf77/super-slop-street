@@ -1,0 +1,55 @@
+'use strict';
+// ===== NÚCLEO: el partido lo calcula el código original del juego, en un hilo aparte (un Worker hecho con un Blob: funciona con doble clic) =====
+// La página solo dibuja lo que llega: 30 fotos por segundo { n, J: [{ x, z, a, s, h }] ×10 (h: los 150 huesos del juego, para js/original.js), b: [x, y, z], ll: [jugador que lleva cada persona], m: [goles, goles], e: estado, t: tics jugados, fin }
+// El código y la memoria del juego están en herramientas/original; la página pública los lleva con permiso del usuario (29-12-2026).
+
+// --- lo que corre dentro del hilo (se copia como texto: nada de fuera salvo lo que añade Nucleo.abre) ---
+function hiloNucleo() {
+  const M = [], TIC = 1000 / 30, U = 0x14c0, BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'], CERO = { lx: 0, ly: 0, rx: 0, ry: 0, LT: 0, RT: 0 };
+  let E, I, N, corre = false, turno = 0, sig = 0, pe, n = 0, base, ini, t, parado, saque, fin, cfg = null, P = [], ms = [];
+  const junta = (a, b) => { if (!a) return b; const o = { ...b }; for (const k of BOT) o[k] = a[k] || b[k]; return o; }; // un toque entre dos tics no se pierde
+  const crudo = p => { const h = new Float32Array(1200); for (let i = 0; i < 150; i++) { for (let c = 0; c < 7; c++) h[i * 8 + c] = E.dv.getFloat32(p + 48 * i + 16 + 4 * c); h[i * 8 + 7] = E.dv.getFloat32(p + 48 * i); } return h; }; // giro, posición y escala de cada hueso respecto a su padre
+  const usu = k => I.mandos[0].usuario + k * U, goles = () => I.marcador.map(m => E.w(m.dir)), todos = () => I.jugadores.map(j => ({ ...esqueleto150(E, j.pose150), h: crudo(j.pose150) }));
+  // cada persona es un «usuario» del juego; con escribirle el equipo, el juego le da jugador y se lo cambia solo
+  const sienta = () => P.forEach((p, k) => { if (k) E.w(usu(k) + 0x18, p.eq < 0 ? 0xffffffff : p.eq); });
+  const cero = () => { E.vuelve(); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
+  const foto = () => {
+    const p = pe, F = d => E.dv.getFloat32(d) * PIE, o = usuario => { const q = E.w(usuario + 0x1c); return I.jugadores.findIndex(j => j.objeto === q); }; pe = todos(); // el esqueleto va un tic por delante del balón: se enseña el anterior. Todo girado media vuelta, como mira nuestra cámara
+    return { n, J: p.map(q => ({ x: -q.x, z: -q.z, a: q.a + Math.PI, s: q.s, h: q.h })), b: [-F(I.balon.pos), F(I.balon.pos + 4), -F(I.balon.pos + 8)], ll: P.map((p, k) => p.eq < 0 ? -1 : o(usu(k))), m: goles().map((g, i) => base[i] + g - ini[i]), e: E.w(I.estado.dir), t, fin };
+  };
+  const tic = () => {
+    const e = E.w(I.estado.dir); let L = P.map(p => { while (p.cola.length > 4) p.cola.splice(0, 2, junta(p.cola[0], p.cola[1])); const m = p.pend || p.cola.shift() || p.ult; p.pend = null; return p.eq < 0 ? CERO : m; });
+    if (!e) { if (++parado === 6) E.reanuda(); else if (parado > 40) { base = goles().map((g, i) => base[i] + g - ini[i]); cero(); } } else parado = 0; // balón muerto: se sigue con el código del juego; si no quiere (descanso), saque nuevo con los mismos goles
+    if (e === 2) { if (++saque > 300 && saque % 60 < 4) L = L.map(m => ({ ...m, A: true })); } else saque = 0; // 10 s sin sacar: saca solo
+    E.paso(L); if (e === 12) t++; n++; const f = foto();
+    if (!fin && (cfg.tipo === 'goles' ? Math.max(...f.m) >= cfg.tope : t >= cfg.tope * 1800)) { fin = f.fin = true; setTimeout(() => { corre = false; }, 2500); }
+    postMessage({ t: 'f', f });
+  };
+  const bucle = yo => { if (yo !== turno || !corre) return; const a = performance.now(); if (a >= sig) { if (a - sig > 200) sig = a; sig += TIC; try { tic(); } catch (e) { corre = false; return postMessage({ t: 'mal', m: String(e.stack || e) }); } ms.push(performance.now() - a); if (ms.length === 90) { ms.sort((x, y) => x - y); postMessage({ t: 'ms', med: ms[45], p95: ms[85] }); ms = []; } } setTimeout(bucle, Math.max(0, sig - performance.now()), yo); };
+  const anda = si => { corre = si; turno++; if (si) { sig = performance.now(); bucle(turno); } };
+  onmessage = async ({ data: d }) => {
+    if (d.t === 'N') N = d.N; else if (d.t === 'M') M[d.i] = d.M;
+    else if (d.t === 'arranca') { try { E = await arrancaVivo(N, M, d.calienta); I = E.inf; N = null; postMessage({ t: 'listo' }); } catch (e) { postMessage({ t: 'mal', m: String(e.stack || e) }); } }
+    else if (d.t === 'juega') { cfg = d.cfg; P = d.eq.map(eq => ({ eq, pend: null, cola: [], ult: CERO })); base = [0, 0]; t = n = 0; fin = false; cero(); anda(true); }
+    else if (d.t === 'm') { const p = P[d.k]; if (!p) return; if (d.cola) p.cola.push(d.m); else p.pend = junta(p.pend, d.m); p.ult = d.m; } // cola: los de fuera llegan a tandas y se gasta uno por tic
+    else if (d.t === 'eq') { if (P[d.k]) { P[d.k].eq = d.eq; if (d.eq < 0) E.w(usu(d.k) + 0x1c, 0); sienta(); } } else if (d.t === 'anda') { if (!fin) anda(d.si); } else if (d.t === 'para') corre = false;
+  };
+}
+
+const Nucleo = {
+  W: null, listo: null, estado: '', ms: null, foto: null, mal: null, va: 0, pasos: [], DIR: 'herramientas/original/',
+  js(s) { return new Promise((ok, no) => { const e = document.createElement('script'); e.src = this.DIR + s; e.onload = () => { e.remove(); ok(); }; e.onerror = () => { e.remove(); no(new Error('falta ' + s)); }; document.head.append(e); }); },
+  // carga por detrás, mientras se elige: resuelve cuando ya se puede jugar. Falla si esta copia no lleva el código del juego
+  abre(paso) {
+    if (paso) { this.pasos.push(paso); paso(this.va); } const da = x => { this.va = x; this.pasos.forEach(f => f(x)); };
+    return this.listo ??= (async () => {
+      this.estado = 'cargando';
+      await this.js('esqueleto.js'); await this.js('nucleo_partido.js');
+      const src = `'use strict';const PIE=${PIE},ESQ=${ESQ},ESQ_T=${JSON.stringify(ESQ_T)},ESQ_SEG=${JSON.stringify(ESQ_SEG)},ESQ_P=${JSON.stringify(ESQ_P)},ESQ_H=${JSON.stringify(ESQ_H)},NUCLEO=null,MEMORIA=null,NUCLEO_MODULOS={${Object.entries(NUCLEO_MODULOS).map(([k, f]) => JSON.stringify(k) + ':' + f).join(',')}};${esqueleto}\n${esqueleto150}\n${arrancaVivo}\n(${hiloNucleo})();`;
+      const W = this.W = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); W.postMessage({ t: 'N', N: NUCLEO }); NUCLEO.wasm = NUCLEO.tablas = null;
+      for (let i = 0; i < 12; i++) { await this.js(`memoria_partido/m${i}.js`); W.postMessage({ t: 'M', i, M: MEMORIA[i] }); MEMORIA[i] = null; da((i + 1) / 16); }
+      await new Promise((ok, no) => { W.onmessage = ({ data: d }) => { if (d.t === 'f') this.foto?.(d.f); else if (d.t === 'ms') this.ms = d; else if (d.t === 'listo') ok(); else if (d.t === 'mal') { no(new Error(d.m)); this.mal?.(d.m); } }; W.onerror = e => no(new Error(e.message)); W.postMessage({ t: 'arranca', calienta: true }); }); this.estado = 'listo'; da(1);
+    })().catch(e => { this.estado = 'mal'; throw e; });
+  },
+  di(d) { this.W?.postMessage(d); },
+};

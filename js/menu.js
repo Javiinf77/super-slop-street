@@ -1,11 +1,11 @@
 'use strict';
-// ===== MENÚ del partido con el código original: inicio, equipos, salas, marcador, pausa y final. Es también el de la página pública, que solo puede unirse a salas =====
+// ===== MENÚ del partido con el código original: inicio, equipos, salas, marcador, pausa y final. Es también el de la página pública =====
 // Dibuja y juega Campo (js/campo.js); las salas son de Red (js/red.js). Aquí, nada sacado del disco: solo CSS y las caras de assets/caras
 {
   const $ = s => document.querySelector(s), CLAVE = 'superslopstreet-partido', esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const CALLES = { '1010_3': 'Bajo el puente', '1046_1': 'París', '1047_1': 'Venecia', '1051_1': 'Ámsterdam', '1048_4': 'Barcelona', '1121_3': 'Berlín', '1054_1': 'Río', '1000_3': 'Tokio', '1005_1': 'Dubái', '1034_1': 'El Hangar', '1129_1': 'EA Sports' }, ZOOM = [[.85, 'Lejos'], [1, 'Normal'], [1.2, 'Cerca'], [1.35, 'Muy cerca']], TIPOS = { tiempo: ['Por tiempo', [2, 4, 6, 10], n => n + ' min'], goles: ['Por goles', [1, 3, 5, 10], n => n === 1 ? '1 gol' : n + ' goles'] }, ROL = ['Cierre', 'Banda', 'Banda', 'Punta', 'Portero'];
-  const COL = Campo.COL || ['#ffe23d', '#ff4fa8'], NOMBRE = Object.fromEntries(PLANTEL), CLUB = {}; if (typeof FUTBOL !== 'undefined') for (const [n, , J] of Object.values(FUTBOL)) for (const id in J) CLUB[id] = n; // los futbolistas no están en la página pública: fuera de las salas
-  let hay = typeof Nucleo !== 'undefined', nucleo = null, va = 0; // va: cuánto se ha cargado, de 0 a 1
+  const COL = Campo.COL || ['#ffe23d', '#ff4fa8'], NOMBRE = Object.fromEntries(PLANTEL), CLUB = {}; if (typeof FUTBOL !== 'undefined') for (const [n, , J] of Object.values(FUTBOL)) for (const id in J) CLUB[id] = n; // los futbolistas, fuera de las salas: habría que mandar sus huesos
+  const PC = location.protocol === 'file:'; let hay = typeof Nucleo !== 'undefined', nucleo = null, va = 0; // PC: abierto con doble clic, no desde la web · va: cuánto se ha cargado, de 0 a 1
 
   // ---------- lo elegido: un ajuste para jugar aquí y otro para las salas ----------
   const ini = k => ({ k, p: [...EQUIPOS[k][2]] }), nuevo = () => ({ eq: [ini(0), ini(5)], pista: '1010_3', tipo: 'tiempo', tiempo: 4, goles: 3 }), CFG = { casa: nuevo(), sala: nuevo(), dos: 1, zoom: 1, nombre: '' };
@@ -45,7 +45,7 @@
 
   // ---------- pantallas ----------
   const H = {
-    inicio: () => `<section class="inicio"><div class="lista"><h1>Super Slop <b>Street</b></h1>${avisoMsg()}${hay ? bot('casa', 'Jugar', 'si') + bot('dos', 'Dos personas en este PC') + bot('crear', 'Crear sala') : ''}${bot('unirse', 'Unirse a una sala', hay ? '' : 'si')}${bot('controles', 'Controles')}${hay ? '' : '<p>Las salas se crean desde la copia del PC. Pide el código a quien la haya abierto.</p>'}<p data-va>${progreso()}</p>${typeof Nucleo !== 'undefined' ? '<a href="index.html">Motor anterior</a>' : ''}</div>${mitad(reglas(CFG.casa), 0, '', false)}</section>`,
+    inicio: () => `<section class="inicio"><div class="lista"><h1>Super Slop <b>Street</b></h1>${avisoMsg()}${hay ? bot('casa', 'Jugar', 'si') + bot('dos', 'Dos personas en este PC') + bot('crear', 'Crear sala') : ''}${bot('unirse', 'Unirse a una sala', hay ? '' : 'si')}${bot('controles', 'Controles')}<p data-va>${progreso()}</p>${PC ? '<a href="index.html">Motor anterior</a>' : ''}</div>${mitad(reglas(CFG.casa), 0, '', false)}</section>`,
     crear: () => `<form class="caja"><h1>Crear sala</h1><p>Hasta cuatro personas. Los puestos libres los lleva la máquina.</p>${campoNombre}<footer>${bot('creaSala', 'Crear sala', 'si')}${bot('atras', 'Volver')}</footer></form>`,
     unirse: () => `<form class="caja"><h1>Unirse a una sala</h1>${avisoMsg()}<label>Código<input id="codigo" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letras"></label>${campoNombre}<footer>${bot('entra', 'Entrar', 'si')}${bot('atras', 'Volver')}</footer></form>`,
     partido: () => { const R = reglas(CFG.casa); return `<section class="monta"><nav>${bot('atras', 'Volver')}<h1>${dos ? 'Dos personas' : 'Partido'}</h1><p>${dos ? conQue() : 'Pulsa una cara para cambiar de jugador.'}</p></nav>${pistaEq(R, q => dos ? ['Primera persona', 'Segunda persona'].filter((_, i) => (i ? CFG.dos : 0) === q).join(' y ') || 'La máquina' : q ? 'La máquina' : 'Tu equipo')}<footer><div>${dos ? fila('Segunda persona', 'dos', [[1, 'Rival'], [0, 'Compañera']], CFG.dos) : ''}${opciones(R)}</div><button data-a="empieza" class="si">Empezar<small data-va>${progreso()}</small></button></footer></section>`; },
@@ -69,7 +69,8 @@
   // ---------- partido ----------
   const prepara = x => { o = x; M = null; acabado = false; carga = 'campo'; abre('carga'); };
   const juega = () => { cierra(); marca({ m: [0, 0], t: 0 }); if (modo === 'casa' && !document.hasFocus()) pausa(); };
-  const listo = async v => { if (va < 1) { carga = 'nucleo'; abre('carga'); } await nucleo; return v === vez; }; // espera al núcleo; false si se ha cancelado
+  const baja = () => { if (!hay || nucleo) return; nucleo = Nucleo.abre(x => { va = Math.min(.99, x); Menu.va(); }).then(() => { va = 1; Menu.va(); }); nucleo.catch(e => { console.error(e); hay = false; nucleo = null; if (Red.rol) Red.sal(); inicio('El partido no se ha podido cargar. Recarga la página para volver a intentarlo.'); }); }; // el código y la memoria del juego, unos 160 MB
+  const listo = async v => { baja(); if (va < 1) { carga = 'nucleo'; abre('carga'); } await nucleo; return v === vez; }; // espera al núcleo; false si se ha cancelado
   const empieza = async () => {
     const v = ++vez; guarda(); if (modo === 'sala') { if (await listo(v).catch(() => false) && Red.rol) Red.empieza(); return; }
     try { if (!await listo(v)) return; prepara({ ...reglas(CFG.casa), gente: dos ? [{ n: 'Primera persona', eq: 0 }, { n: 'Segunda persona', eq: CFG.dos }] : [{ n: CFG.nombre || 'Tú', eq: 0 }], yo: dos ? [0, 1] : [0], red: null }); Campo.alFallo = m => inicio('El partido se ha parado: ' + m); await Campo.juega(o); if (v === vez) juega(); } catch (e) { console.error(e); if (v === vez) inicio('No se ha podido empezar el partido. ' + (e?.message || '')); }
@@ -89,8 +90,8 @@
   const entra = c => { codigo = c; modo = 'sala'; carga = 'red'; msg = ''; abre('carga'); Red.entra(c, CFG.nombre); }, limpia = t => t.split('#').pop().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const reparte = () => { guarda(); if (modo === 'sala' && Red.rol === 'anfitrion') Red.cambia(reglas(CFG.sala)); };
   const A = {
-    casa() { modo = 'casa'; dos = false; abre('partido'); }, dos() { modo = 'casa'; dos = true; abre('partido'); }, crear() { abre('crear'); }, unirse() { msg = ''; abre('unirse'); }, controles() { de = pan; abre('controles'); }, empieza, revancha: empieza,
-    creaSala() { if (!quien()) return; codigo = ''; modo = 'sala'; carga = 'red'; abre('carga'); Red.crea(CFG.nombre); },
+    casa() { baja(); modo = 'casa'; dos = false; abre('partido'); }, dos() { baja(); modo = 'casa'; dos = true; abre('partido'); }, crear() { abre('crear'); }, unirse() { msg = ''; abre('unirse'); }, controles() { de = pan; abre('controles'); }, empieza, revancha: empieza,
+    creaSala() { if (!quien()) return; baja(); codigo = ''; modo = 'sala'; carga = 'red'; abre('carga'); Red.crea(CFG.nombre); },
     entra() { const c = limpia($('#codigo').value); codigo = c; if (c.length !== 5) { msg = 'El código son 5 letras o números.'; CFG.nombre = $('#nombre').value.trim(); return pinta('#codigo'); } if (quien()) entra(c); },
     eq(q, d) { const E = C().eq, n = EQUIPOS.length; let k = E[q].k; do k = (k + +d + n) % n; while (k === E[1 - q].k || modo === 'sala' && EQUIPOS[k][3]); E[q] = ini(k); reparte(); pinta(); },
     pon(k, x) { if (k === 'zoom') { CFG.zoom = Campo.cerca = +x; guarda(); return pinta(); } if (k === 'dos') CFG.dos = +x; else C()[k] = k === 'tiempo' || k === 'goles' ? +x : x; reparte(); pinta(); },
@@ -139,8 +140,7 @@
       Red.alCambiar = () => { if (!Red.codigo || !Red.rol) return; if (pan === 'carga' && carga === 'red') { modo = 'sala'; hueco = null; if (Red.rol === 'anfitrion') reparte(); abre('sala'); } else if (pan === 'sala') pinta(); };
       Red.alEmpezar = x => { vez++; modo = 'sala'; prepara(x); }; Red.alJugar = juega; Red.alVolver = () => { vez++; o = M = null; modo = 'sala'; hueco = null; abre('sala'); };
       Red.alFallo = t => { const entraba = pan === 'carga' && carga === 'red' && codigo; inicio(t); if (entraba) abre('unirse'); else sinHash(); };
-      if (hay) { nucleo = Nucleo.abre(x => { va = Math.min(.99, x); this.va(); }).then(() => { va = 1; this.va(); }); nucleo.catch(e => { console.error(e); hay = false; nucleo = null; if (Red.rol) Red.sal(); inicio('El partido no se ha podido cargar en este PC.'); }); }
-      abre('inicio'); this.enlace(); requestAnimationFrame(mira);
+      abre('inicio'); if (PC) baja(); /* en la web, solo cuando hace falta: quien se une a una sala no lo usa */ this.enlace(); requestAnimationFrame(mira);
     },
     va() { visto = ''; for (const e of document.querySelectorAll('[data-va]')) e.textContent = progreso(); const b = $('.barra i'); if (b) b.style.width = va * 100 + '%'; },
     enlace() { const c = limpia(location.hash); if (!location.hash || c.length !== 5) return; if (CFG.nombre) entra(c); else { codigo = c; abre('unirse'); } }, // …partido.html#CÓDIGO: directo a esa sala
