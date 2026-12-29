@@ -37,7 +37,7 @@
       const fix = (a, b, d) => Qt().setFromUnitVectors(at[b].clone().sub(at[a]).normalize(), d); this.fix = { 19: fix(19, 20, RX), 20: fix(20, 21, RX), 33: fix(33, 34, LX), 34: fix(34, 35, LX), 9: fix(9, 10, DN), 10: fix(10, 11, DN), 13: fix(13, 14, DN), 14: fix(14, 15, DN) };
       this.Q = {}; for (const n of [2, 3, 8, 12, 16, 17, 18, 32, 46, 47, 19, 20, 21, 33, 34, 35, 9, 10, 11, 13, 14, 15]) this.Q[n] = Qt();
       // 1 postura · 2 ropa, pelo y cola que ondean · 3-4 dedos · 0 siguen al hueso padre
-      this.tipo = M.bones.map(([n]) => this.Q[n] ? 1 : n >= 4 && n <= 7 || n >= 71 && n <= 74 || n >= 80 && n <= 90 ? 2 : n >= 23 && n <= 30 ? 3 : n >= 37 && n <= 44 ? 4 : 0); this.dedos = [Qt().setFromAxisAngle(V3(0, 0, 1), .5), Qt().setFromAxisAngle(V3(0, 0, 1), -.5)]; this.onda = Qt(); this.on = 0;
+      this.tipo = M.bones.map(([n]) => this.Q[n] ? 1 : n >= 4 && n <= 7 || n >= 71 && n <= 74 || n >= 80 && n <= 90 || n >= 100 && n < 150 && id.startsWith('nar_') ? 2 : n >= 23 && n <= 30 ? 3 : n >= 37 && n <= 44 ? 4 : 0); this.dedos = [Qt().setFromAxisAngle(V3(0, 0, 1), .5), Qt().setFromAxisAngle(V3(0, 0, 1), -.5)]; this.onda = Qt(); this.on = 0;
     }
     // s: postura · vel: metros por segundo (solo para que ondee la ropa) · dt en segundos
     pinta(s, vel = 0, dt = 0) {

@@ -4,7 +4,7 @@
 const MODELS = {};
 const Carga = {
   p: {}, // promesas en curso o ya cumplidas
-  en(id) { return id.startsWith('nba_') ? 'nba' : 'assets'; }, // los de la NBA van en su carpeta
+  en(id) { return id.startsWith('nba_') ? 'nba' : id.startsWith('nar_') ? 'naruto' : 'assets'; }, // los de la NBA y los de Naruto van en su carpeta
   js(dir, id, T) { return new Promise((ok, no) => { if (T[id]) return ok(T[id]); const s = document.createElement('script'); s.src = `${this.en(id)}/${dir}/${id}.js`; s.onload = () => { s.remove(); T[id] ? ok(T[id]) : no(new Error('vacío: ' + s.src)); }; s.onerror = () => { s.remove(); no(new Error('falta ' + s.src)); }; document.head.append(s); }); },
   once(k, f) { return this.p[k] ??= f().catch(e => { delete this.p[k]; throw e; }); },
   // las imágenes se decodifican aquí: después, crear el personaje es inmediato

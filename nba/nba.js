@@ -102,7 +102,7 @@ for (const [k, n, e] of [
   ["nba_divac","Vlade Divac","Los Angeles Lakers"],
   ["nba_grant","Horace Grant","Orlando Magic"],
   ["nba_dawkins","Darryl Dawkins","Philadelphia 76ers"]
-]) for (const [x, f] of [['_l', 'local'], ['_v', 'visitante']]) { PLANTEL.push([k + x, n]); NBA[k + x] = `${e}, ${f}`; }
+]) for (const [x, f] of [['_l', 'local'], ['_v', 'visitante']]) { if (k + x === 'nba_havlicek_v') continue; /* sin su modelo: Windows Defender lo puso en cuarentena el 29-12-2026 */ PLANTEL.push([k + x, n]); NBA[k + x] = `${e}, ${f}`; }
 for (const [n, g, q] of [
   ["NBA Este","EST",["garnett","rose","wade","lebron","hibbert"]],
   ["NBA Este B","ESB",["horford","irving","wall","carmelo","noah"]],
@@ -112,4 +112,4 @@ for (const [n, g, q] of [
   ["NBA años 60 y 70","A60",["baylor","west","frazier","havlicek","russell"]],
   ["NBA años 80","A80",["mchale","dennisjohnson","moncrief","worthy","parish"]],
   ["NBA años 90","A90",["kemp","payton","penny","robinson","ewing"]]
-]) for (const [x, f] of [['_l', 'local'], ['_v', 'visitante']]) EQUIPOS.push([`${n} (${f})`, g, q.map(k => 'nba_' + k + x), 'nba']);
+]) for (const [x, f] of [['_l', 'local'], ['_v', 'visitante']]) EQUIPOS.push([`${n} (${f})`, g, q.map(k => 'nba_' + k + (k === 'havlicek' ? '_l' : x)), 'nba']);
