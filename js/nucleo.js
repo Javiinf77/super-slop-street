@@ -37,6 +37,28 @@ function hiloNucleo() {
     E.u8[0xabd1caa9] = 0; [[0xac2c9110, 0x82f469d0, 0xac2bc2c0, 5], [0xac2c9114, 0x82f467c0, 0xac2bc320, 6, 1], [0xac2c9118, 0x82f46d20, 0xac2bc380, 7, -1]].forEach(([d, f, ...a], i) => { const o = 0x2f0f1000 + 64 * i; E.llama(f, o, ...a); E.w(d, o); });
     for (const [a, n] of [[0xac0f4de0, 28], [0xac10cac0, 34], [0xac1247a0, 34]]) for (let i = 0; i < 3 * n; i++) { const d = a + 64 * (i / 3 | 0) + 16 * (i % 3) + 4; E.dv.setFloat32(d, E.dv.getFloat32(d) - 500); }
   };
+  // los defensas (1 y 6) vuelven a su sitio (APROX: el original reparte los puestos por cercanía, y al que se queda arriba lo toma por delantero). Se cambian los datos que lee cada comportamiento de su IA, solo mientras los lee; quien lleva una persona no pasa por aquí.
+  // 45 formación: su puesto (+20 del encargo) es el 0, el cierre; el que lo cubría se queda con el del defensa cuando este ya está por detrás. 46 marca: su hombre es el rival más metido en nuestro campo. 48 y 49 carreras de ataque: solo si está en su sitio y otro cubre; si no, en su lugar se hace la de formación, con un encargo nuestro
+  const MAPA_ = 0x10000000 - 0x82000000, solo = Array(10).fill(0), rol = Array(10).fill(null); let puestos;
+  const rota = () => {
+    const F = a => E.dv.getFloat32(a), quien = new Map(), sub = (i, k) => E.w(E.w(E.w(I.jugadores[i].objeto + 0x160) + 116) + 4 * k); I.jugadores.forEach((_, i) => { for (const k of [45, 46, 48, 49]) quien.set(sub(i, k), i); }); puestos = E.w(sub(1, 45) + 128) + 6896;
+    const hondo = i => F(I.jugadores[i].pos) * (i < 5 ? 1 : -1), // cuánto está hacia su portería, en pies
+      falta = i => { const q = puestos + 528 * (i / 5 | 0), p = I.jugadores[i].pos; return [F(q) - F(p), F(q + 8) - F(p + 8)]; }, // lo que le queda hasta el puesto de cierre
+      libre = i => i % 5 === 1 && solo[i] > 30, engancha = (d, f) => { if (!E.hechos.has(d)) E.traduce([d]); const o = E.T.ord(d), suya = () => E.tabla.get(o)(); E.sust.set(d, () => { const i = quien.get(E.r(3)); if (i === undefined) suya(); else f(i, E.r(4), E.r(5), suya); }); E.dv.setUint32(MAPA_ + d, 0, true); return suya; },
+      prisa = (i, g) => { const l = Math.hypot(...falta(i)); if (l > 12) { E.w(g + 248, l > 25 ? 3 : 2); E.dv.setFloat32(g + 252, Math.max(F(g + 252), l > 25 ? 1 : .85)); } }, ENCARGO = 0x2f0f2000;
+    const forma = engancha(0x8316a7c8, (i, c, g, suya) => {
+      const r = E.w(c + 20), d = i < 5 ? 1 : 6, v = rol[d]; rol[i] = [n, r]; let x = r; if (libre(i)) x = 0; else if (i !== d && r === 0 && libre(d) && v && n - v[0] < 3 && v[1] > 0 && v[1] < 4 && hondo(d) > hondo(i)) x = v[1];
+      if (x === r) return suya(); E.w(c + 20, x); suya(); E.w(c + 20, r); if (i === d) prisa(i, g);
+    });
+    engancha(0x83187548, (i, c, g, suya) => {
+      const r = E.w(c + 20); if (!libre(i) || r > 9) return suya(); const a = i < 5 ? 1 : -1, x = [1, 2, 3, 4].map(k => (i < 5 ? 5 : 0) + k).reduce((p, q) => a * F(I.jugadores[q].pos) > a * F(I.jugadores[p].pos) + (p === r ? 10 : 0) ? q : p, r);
+      E.w(c + 20, x); suya(); E.w(c + 20, r);
+    });
+    for (const d of [0x831a0588, 0x83171130]) engancha(d, (i, c, g, suya) => {
+      suya(); if (!libre(i)) return; const b = i - 1; if (Math.hypot(...falta(i)) < 25 && [1, 2, 3, 4].some(k => b + k !== i && hondo(b + k) > hondo(i) + 3)) return;
+      E.w(ENCARGO + 20, 0); E.w(ENCARGO + 24, 2); E.u8[ENCARGO + 28] = 0; E.r(3, sub(i, 45)); E.r(4, ENCARGO); E.r(5, g); forma(); prisa(i, g);
+    });
+  };
   const cero = (g = [], q = []) => { E.vuelve(); I.jugadores.forEach((j, i) => { E.w(gj(i), g[i] | 0); E.w(gj(i) + 4, q[i] | 0); }); if (cfg?.modo === 'rey') rey(); if (cfg?.modo === 'sala') sala(); tallas(); pelota(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
   // lo que pasa: el juego apunta cada suceso en un pozo por tipo; si se ha movido el puntero de escritura (+12), hay uno nuevo. Los puntos de los regates, en el objeto de estilo de cada equipo
   const POZ = { 5: 3, 8: 2, 19: 6, 20: 11, 23: 1, 33: 7, 50: 9, 51: 9, 55: 10, 57: 8, 61: 12 }, EST = [0xabf0a180, 0xabf0a440]; let pz, bola, vel, toco, golpe, filig;
@@ -72,7 +94,7 @@ function hiloNucleo() {
     if (fes) { fes++; if (salta && fes > 20) { if (rep) rep = REPITE; else fes = CELEBRA; } if (e === 11 && fes >= CELEBRA) for (let i = 0; i < 5 && E.w(I.estado.dir) === 11; i++) E.paso(L); if (!e && fes >= CELEBRA && ++rep > REPITE) fes = rep = 0; }
     if (!e && !fes && !fin) { if (++parado === 6) E.reanuda(); else if (parado > 40) { base = goles().map((g, i) => base[i] + g - ini[i]); cero(suyos(0), suyos(4)); } } else parado = 0; // balón muerto: se sigue con el código del juego; si no quiere (descanso), saque nuevo con los mismos goles
     if (e === 2) { if (++saque > 300 && saque % 60 < 4) L = L.map(m => ({ ...m, A: true })); } else if (cfg.modo === 'sala' && (e === 3 || e === 4)) sacaSala(e, L); else saque = gesto = pide = 0; // 10 s sin sacar: saca solo
-    for (const [a, v] of cuerpos) E.dv.setFloat32(a, v); E.paso(L); if (e === 12) t++; n++; const f = foto(sucesos(e)), g = f.m[0] + f.m[1]; if (g > gan) { const a = suyos(0); fes = 1; cel = false; quien = a.findIndex((v, i) => v > (mar[i] || 0)); del = +(f.m[1] > marc[1]); } if (g !== gan || n < 2) { mar = suyos(0); marc = [...f.m]; } gan = g; if (rep && !f.e) f.e = 13;
+    for (const [a, v] of cuerpos) E.dv.setFloat32(a, v); { const u = P.map((p, k) => p.eq < 0 ? 0 : E.w(usu(k) + 0x1c)); I.jugadores.forEach((j, i) => { solo[i] = u.includes(j.objeto) ? 0 : solo[i] + 1; }); } E.paso(L); if (e === 12) t++; n++; const f = foto(sucesos(e)), g = f.m[0] + f.m[1]; if (g > gan) { const a = suyos(0); fes = 1; cel = false; quien = a.findIndex((v, i) => v > (mar[i] || 0)); del = +(f.m[1] > marc[1]); } if (g !== gan || n < 2) { mar = suyos(0); marc = [...f.m]; } gan = g; if (rep && !f.e) f.e = 13;
     if (fes && !cel) { const j = quien >= 0 ? (accion(quien) === 42 || fes > 15 ? quien : -1) : I.jugadores.findIndex((_, i) => i / 5 >> 0 === del && accion(i) === 42); if (j >= 0) { cel = true; f.s = [[14, j, 0], ...f.s].slice(0, 8); } }
     if (!fin && !fes && (cfg.tipo === 'goles' ? Math.max(...f.m) >= cfg.tope : t >= cfg.tope * 1800)) { fin = f.fin = true; setTimeout(() => { corre = false; }, 2500); }
     postMessage({ t: 'f', f });
@@ -81,7 +103,7 @@ function hiloNucleo() {
   const anda = si => { corre = si; turno++; if (si) { sig = performance.now(); bucle(turno); } };
   onmessage = async ({ data: d }) => {
     if (d.t === 'N') N = d.N; else if (d.t === 'M') M[d.i] = d.M;
-    else if (d.t === 'arranca') { try { E = await arrancaVivo(N, M, d.calienta); I = E.inf; N = null; postMessage({ t: 'listo' }); } catch (e) { postMessage({ t: 'mal', m: String(e.stack || e) }); } }
+    else if (d.t === 'arranca') { try { E = await arrancaVivo(N, M, d.calienta); I = E.inf; N = null; rota(); postMessage({ t: 'listo' }); } catch (e) { postMessage({ t: 'mal', m: String(e.stack || e) }); } }
     else if (d.t === 'juega') { cfg = d.cfg; Q = d.q || []; K = d.k || []; P = d.eq.map(eq => ({ eq, pend: null, cola: [], ult: CERO })); base = [0, 0]; t = n = fes = rep = gan = 0; fin = ant = false; cero(); anda(true); }
     else if (d.t === 'm') { const p = P[d.k]; if (!p) return; if (d.cola) p.cola.push(d.m); else p.pend = junta(p.pend, d.m); p.ult = d.m; } // cola: los de fuera llegan a tandas y se gasta uno por tic
     else if (d.t === 'eq') { if (P[d.k]) { P[d.k].eq = d.eq; sienta(); } } else if (d.t === 'anda') { if (!fin) anda(d.si); } else if (d.t === 'para') corre = false;
