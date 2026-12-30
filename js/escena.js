@@ -39,6 +39,7 @@
       } [this.balon.geometry, this.balon.material] = K[k];
     }
     ponPista(id, D) { this.est?.fuera(); const e = this.est = new Estadio(D); this.sitio = parseInt(id); this.s.add(e.g); this.redes = e.redes; this.cam.far = 900; this.hemi.intensity = 2.1 * e.luz; this.sol.intensity = 2.3 * e.luz; }
+    corta(plano, mira, foco) { this.plano = plano; this.mira = mira; if (foco) { this.foco.set(foco.x, 0, foco.z); this.lleva = this.vuelta = 0; } }
     golpe() { this.rampa = 0; } // el balón sale golpeado: la cámara arranca poco a poco
     // b: balón · p: jugador que lo lleva o lo llevó · con: lo lleva · dx, dz: metros que ha rodado
     pinta(b, p, con, dx, dz, dt) {
@@ -51,7 +52,7 @@
     camara(b, p, con, dt) {
       const c = this.cam, f = this.foco, n = dt * 60; if (con) { this.lleva = Math.min(70, this.lleva + n); this.vuelta = 0; } else { if (this.lleva > 25) this.vuelta = 45; this.lleva = 0; this.vuelta = Math.max(0, this.vuelta - n); } this.rampa = Math.min(13, this.rampa + n);
       const o = con ? p : f, u = (con ? Math.max(0, this.lleva - 25) : this.vuelta) / 45, k = dt ? (1 - .85 ** n) * this.rampa / 13 : 1; f.x += (b.x + (o.x - b.x) * u - f.x) * k; f.z += (b.z + (o.z - b.z) * u - f.z) * k;
-      if (this.plano) { const [x, y, z] = this.plano; c.position.set(x, y, z); c.lookAt(f.x, .7 + b.y * .4, f.z); c.fov = 30; c.zoom = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(); return; } // repetición (APROX: el sitio de la cámara)
+      if (this.plano) { const [x, y, z] = this.plano; c.position.set(x, y, z); const m = this.mira; if (m) c.lookAt(m.x, .75, m.z); else c.lookAt(f.x, .7 + b.y * .4, f.z); c.fov = 30; c.zoom = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(); return; } // celebración (mira: al goleador) y repetición (APROX: el sitio de la cámara)
       this.estilo *= .98 ** n; this.zoom += (-.15 * this.estilo - this.zoom) * (1 - .983 ** n); const q = Math.min(0, this.zoom + .003) * cm; // estilo: 1 = jugada vistosa, y se acerca (APROX: cuándo; el juego lo saca de su puntuación)
       const s = f.x / P.L, a = f.z / P.W, x = encoge(tabla(LARGO, s * 6150, 1), 6150, P.L), za = tabla(ANCHO, a * 4100, 1), zm = tabla(ANCHO, a * 4100, 2), z = encoge(za, 4100, P.W), m = encoge(zm, 4100, P.W);
       c.position.set(x, ALTO / (za - zm) * (z - m) - BAJA, z); c.lookAt(x - 980 * q * s, 0, m - 1960 * q * a); c.fov = angulo(this.zoom); c.zoom = this.cerca; c.updateProjectionMatrix(); c.updateMatrixWorld();
