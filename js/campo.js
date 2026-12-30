@@ -15,7 +15,7 @@ const Campo = {
     this.jugando = true; this.reloj = setInterval(() => this.manda(), fuera ? 1000 / 30 : 1000 / 60); esc.r.setAnimationLoop(t => this.pinta(t)); if (!o.red) this.arranca();
   },
   arranca() { const o = this.o; if (o && o.red !== 'invitado') Nucleo.di({ t: 'juega', cfg: { tipo: o.tipo, tope: o.tope, balon: o.balon | 0 }, q: this.quien.map(q => FICHAS[q]), k: this.C.map(B => B.talla || 1), eq: o.gente.map((g, k) => this.idos.has(k) ? -1 : g.eq) }); },
-  para() { this.turno++; Son.fondo(-1); Rotulo.quita(); this.jugando = this.P = false; clearInterval(this.reloj); if (typeof Nucleo !== 'undefined') { Nucleo.di({ t: 'para' }); Nucleo.foto = Nucleo.mal = null; } this.esc?.r.setAnimationLoop(null); this.C.forEach(B => B.fuera()); this.C = []; this.L?.forEach(e => e?.remove()); this.L = []; this.idos = new Set(); this.o = null; },
+  para() { this.turno++; Son.fondo(-1); Rotulo.quita(); this.lleva([]); this.jugando = this.P = false; clearInterval(this.reloj); if (typeof Nucleo !== 'undefined') { Nucleo.di({ t: 'para' }); Nucleo.foto = Nucleo.mal = null; } this.esc?.r.setAnimationLoop(null); this.C.forEach(B => B.fuera()); this.C = []; this.L?.forEach(e => e?.remove()); this.L = []; this.idos = new Set(); this.o = null; },
   pausa(si) { if (!this.jugando || this.o.red || si === this.P) return; this.P = si; Mandos.suelta(); Mandos.calla = true; Nucleo.di({ t: 'anda', si: !si }); if (si) { Son.fondo(-1); Rotulo.quita(); } },
   foto(f) { if (this.jugando) this.llega(f); }, llega(f) { this.F.pon(f); if (f.s?.length) this.S.push(f); },
   // lo que ha pasado en una foto, cuando le toca salir en pantalla: suena y, si es de alguien de este ordenador, sale en el rótulo
@@ -39,9 +39,14 @@ const Campo = {
   },
   // --- dibujo ---
   nom(o) { this.L = o.gente.map(g => { if (!o.red || o.gente.length < 2) return null; const e = document.createElement('div'); e.className = 'nombre'; e.style.cssText = `position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:600;font-size:13px;color:${this.COL[g.eq]};text-shadow:0 1px 3px #000,0 0 2px #000;visibility:hidden`; e.textContent = g.n; document.body.append(e); return e; }); },
+  // arriba a la izquierda, el nombre del que lleva cada persona de este ordenador. J: sus puestos (0-9)
+  lleva(J) {
+    const v = J.join(); if (v === this.vLleva) return; this.vLleva = v; this.nombres ??= Object.fromEntries(PLANTEL);
+    document.getElementById('lleva').replaceChildren(...J.filter(j => this.quien[j]).map(j => { const e = document.createElement('b'); e.style.setProperty('--c', this.COL[+(j > 4)]); e.textContent = this.nombres[this.quien[j]] || ''; return e; }));
+  },
   pinta(ahora) {
     const real = this.antes ? (ahora - this.antes) / 1000 : 0, dt = Math.min(.1, real), { esc, C, o, s } = this; this.antes = ahora; this.mira(real); const V = this.F.lee(this.P ? 0 : dt); if (!V) { if (this.F.F.length === 0) esc.r.render(esc.s, esc.cam); return; }
-    while (this.S.length && this.S[0].n <= V[0].n) this.pasa(this.S.shift()); const [a, b, u] = V, paso = Math.max(1, b.n - a.n), de = (x, y, w) => x + (y - x) * w, mias = new Map(o.yo.map((k, i) => [b.ll[k], i])); esc.flecha.visible = esc.flecha2.visible = false;
+    while (this.S.length && this.S[0].n <= V[0].n) this.pasa(this.S.shift()); const [a, b, u] = V, paso = Math.max(1, b.n - a.n), de = (x, y, w) => x + (y - x) * w, mias = new Map(o.yo.map((k, i) => [b.ll[k], i])); this.lleva(o.yo.map(k => b.ll[k])); esc.flecha.visible = esc.flecha2.visible = false;
     esc.cerca = this.cerca; C.forEach((B, i) => {
       const p = a.J[i], c = b.J[i], salta = Math.hypot(p.x - c.x, p.z - c.z) > 1.5 * paso, w = salta ? 1 : u, g = B.g, x = de(p.x, c.x, w), z = de(p.z, c.z, w), v = dt ? Math.min(9, Math.hypot(x - g.position.x, z - g.position.z) / dt) : 0, q = esc.A[i], n = mias.get(i);
       s.set(salta ? c.s : p.s); if (!salta && u) mezcla(s, c.s, u); g.visible = q.visible = true; B.pie = v < 9 ? (B.pie || 0) + v * dt : 0; if (B.pie > .55 + v * .27) { B.pie = 0; const y = this.bx; if (y) Son.da('paso', .2 * (1 - Math.hypot(x - y.x, z - y.z) / 9)); } /* pasos, por lo recorrido (APROX) */ g.position.set(x, 0, z); g.rotation.y = p.a + Math.atan2(Math.sin(c.a - p.a), Math.cos(c.a - p.a)) * w; if (B.k?.boneMatrices) B.pinta(salta ? c.h : p.h, c.h, salta ? 0 : u); else B.pinta(s, v, dt); q.position.x = x; q.position.z = z; q.material.uniforms.me.value = +(n !== undefined);
