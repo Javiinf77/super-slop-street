@@ -17,8 +17,8 @@
     return base = Array.from({ length: Z.n }, (_, m) => { const h = b.slice(); Z.mueve.forEach((d, k) => { for (let c = 0; c < 4; c++) h[8 * d + c] = Z.H[m * N + 4 * k + c] / 32767; }); for (let c = 0; c < 3; c++) h[20 + c] = Z.H[m * N + N - 3 + c] / 8192; return h; });
   };
   const abre = () => {
-    lee(); r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); r.toneMapping = THREE.NeutralToneMapping; r.setClearColor(0, 0); esc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1, .5, 200);
-    esc.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 2.1)); const L = new THREE.DirectionalLight(0xffe6c4, 2.3); L.position.set(-3, 5, 7); esc.add(L); // las de js/escena.js, con el sol de frente
+    lee(); r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); r.setClearColor(0, 0); esc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1, .5, 200);
+    esc.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.95)); const L = new THREE.DirectionalLight(0xfff3e2, 1.9); L.position.set(-3, 5, 7); esc.add(L); // como js/escena.js: material mate, sin curva de color, y el sol de frente
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#000b'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
     sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); sombra.rotation.x = -Math.PI / 2; sombra.renderOrder = -1; esc.add(sombra);
   };

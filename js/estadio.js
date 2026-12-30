@@ -15,7 +15,7 @@ globalThis.Estadio = class {
       const M = new THREE.Mesh(g, mat(m.t, m.l, m.a)), l = M.material.lightMap; if (l) { l.channel = 1; l.anisotropy = 1; } M.renderOrder = m.o; M.matrixAutoUpdate = false; G.add(M);
     }
     // sombras de los jugadores sobre el suelo del juego
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(P.X * 2, P.W * 2), new THREE.ShadowMaterial({ opacity: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); s.rotation.x = -Math.PI / 2; s.position.y = .0098; s.receiveShadow = true; s.renderOrder = -5; G.add(s);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(P.X * 2, P.W * 2), new THREE.ShadowMaterial({ opacity: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); this.sombra = s.material; s.rotation.x = -Math.PI / 2; s.position.y = .0098; s.receiveShadow = true; s.renderOrder = -5; G.add(s);
     // red: la imagen es del juego; la forma, de sus localizadores (la malla la fabrica su programa)
     const A = D.por[2], B = D.por[3], H = P.porH, W = P.porW, mr = new THREE.MeshBasicMaterial({ map: this.tex[D.red], transparent: true, side: 2, depthWrite: false, fog: false, toneMapped: false }); mr.color.setScalar(this.luz);
     this.redes = [-1, 1].map(x => {

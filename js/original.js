@@ -28,7 +28,7 @@
         const ib = M.inv = H.f.ib.slice(); ib.set(unb64(M.ib, Float32Array), C0 * 16); M.cara = cara(H, ib);
       }
       const R = eq && M.ropa?.[eq] || M; if (!R.map) viste(M, R);
-      this.M = M; this.alto = 1.8; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(R.geo, R.map.map(t => Cuerpo.mat({ map: t, alphaTest: .4, side: 2 }, .15))); m.castShadow = true; m.frustumCulled = false;
+      this.M = M; this.alto = 1.8; this.lugar = { value: 1 }; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(R.geo, R.map.map(t => Cuerpo.mat({ map: t, alphaTest: .4, side: 2 }, .15, this.lugar))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
       const B = Array.from({ length: N }, () => new THREE.Bone()), k = this.k = new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())); k.update = () => { if (k.boneTexture) k.boneTexture.needsUpdate = true; }; m.bind(k, new THREE.Matrix4()); this.g.add(m); // las matrices las escribe pinta, ya en el campo
     }
     // a, b: los 150 huesos del núcleo en dos tics seguidos (8 números: giro, posición y escala) · u: fracción entre los dos
