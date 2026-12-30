@@ -11,7 +11,7 @@
   }
   const textura = im => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   // NBA: altura y peso reales (FICHAS[id][27] en cm y [28] en kg). El modelo de 2K ya trae la talla de cada uno en el esqueleto (cabeza a 0,857 de su altura); el peso ensancha tronco, brazos y piernas alrededor de sus huesos, sin tocar cabeza, manos ni pies (APROX: 0,5 kg por cm = como viene)
-  const medidas = id => { const F = typeof FICHAS === 'undefined' ? null : FICHAS[id]; return F?.[27] ? { cm: F[27], g: Math.max(.95, Math.min(1.15, Math.sqrt(F[28] / F[27] / .5))) - 1 } : null; };
+  const medidas = id => { const F = typeof FICHAS === 'undefined' ? null : FICHAS[id]; return F?.[27] ? { cm: F[27], g: id.startsWith('wwe_') ? 0 : /* los de la WWE ya traen su anchura */ Math.max(.95, Math.min(1.15, Math.sqrt(F[28] / F[27] / .5))) - 1 } : null; };
   const ensancha = (M, g) => {
     const at = {}, B = M.bones; B.forEach(([n, , x, y, z]) => { at[n] = [x, y, z]; }); const lado = n => n >= 19 && n <= 31 ? 19 : n >= 33 && n <= 45 ? 33 : n >= 9 && n <= 11 ? 9 : n >= 13 && n <= 15 ? 13 : 0, mueve = n => g * (lado(n) ? at[lado(n)][0] : n === 18 || n === 32 ? at[n][0] : 0);
     const H = B.map(([n]) => { const s = mueve(n), sig = [19, 20, 33, 34, 9, 10, 13, 14].includes(n) ? at[n + 1] : null; if (sig) { const o = at[n], d = sig.map((v, i) => v - o[i]), L = Math.hypot(...d); return { s, o, d: d.map(v => v / L) }; } return { s, t: !lado(n) && n >= 2 && n <= 32, o: at[n] }; });

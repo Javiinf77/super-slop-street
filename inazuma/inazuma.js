@@ -1,0 +1,63 @@
+'use strict';
+// Lo hace comun/herramientas/nuevos.js. Personajes de Inazuma Eleven 2, de SlopPersonajes. Publicados por orden del usuario (30-12-2026). NUESTROS: los números, los puestos, los talentos y los equipos; la valoración la calcula la función del juego. Si falta este archivo, el juego funciona igual sin ellos
+PLANTEL.push(
+  ["ie_markevans","Mark Evans"],
+  ["ie_axelblaze","Axel Blaze"],
+  ["ie_judesharp","Jude Sharp"],
+  ["ie_nathanswift","Nathan Swift"],
+  ["ie_jackwallside","Jack Wallside"],
+  ["ie_kevindragonfly","Kevin Dragonfly"],
+  ["ie_shawnfroste","Shawn Froste"],
+  ["ie_byronlove","Byron Love"],
+  ["ie_josephking","Joseph King"],
+  ["ie_hurleykane","Hurley Kane"],
+  ["ie_calebstonewall","Caleb Stonewall"],
+  ["ie_xene","Xene"],
+  ["ie_davidsamford","David Samford"],
+  ["ie_erikeagle","Erik Eagle"],
+  ["ie_bobbyshearer","Bobby Shearer"],
+  ["ie_victoriavanguard","Victoria Vanguard"],
+  ["ie_darrenlachance","Darren LaChance"],
+  ["ie_scottbanyan","Scott Banyan"],
+  ["ie_suzettehartland","Suzette Hartland"],
+  ["ie_torch","Torch"],
+  ["ie_gazelle","Gazelle"],
+  ["ie_janus","Janus"],
+  ["ie_dvalin","Dvalin"],
+  ["ie_willyglass","Willy Glass"]
+);
+Object.assign(FICHAS, {
+  ie_markevans: [76,90,84,72,80,72,94,1049632,0,0,94,25,0,0,0,0,2,80,5,0,-1,-1,-1,4,4,0,0],
+  ie_axelblaze: [90,86,54,96,80,88,12,24580,0,0,91,25,1,0,0,0,0,80,5,25,21,23,-1,4,4,2,1],
+  ie_judesharp: [82,74,72,86,97,90,12,312320,0,0,89,25,1,0,0,0,0,80,5,18,16,14,-1,4,4,2,1],
+  ie_nathanswift: [96,72,88,72,80,84,12,33685504,0,0,82,25,0,0,0,0,0,80,4,5,3,10,-1,4,4,0,2],
+  ie_jackwallside: [52,96,88,60,58,46,12,4194464,0,0,83,25,0,0,0,0,0,80,4,5,3,10,-1,4,4,0,2],
+  ie_kevindragonfly: [80,86,54,84,66,76,12,772,0,0,82,25,1,0,0,0,0,80,4,25,21,23,-1,4,4,2,1],
+  ie_shawnfroste: [95,82,80,92,78,90,12,131332,0,0,89,25,1,0,0,0,0,80,5,25,21,23,-1,4,4,2,1],
+  ie_byronlove: [91,78,60,93,88,93,12,25088,0,0,89,25,1,0,0,0,0,80,5,25,21,23,-1,4,4,2,1],
+  ie_josephking: [66,88,80,66,70,60,89,3145728,0,0,89,25,0,0,0,0,2,80,5,0,-1,-1,-1,4,4,0,0],
+  ie_hurleykane: [86,84,84,82,72,76,12,33652736,0,0,83,25,0,0,0,0,0,80,4,5,3,10,-1,4,4,0,2],
+  ie_calebstonewall: [82,78,82,82,86,87,12,262912,0,0,81,25,0,0,0,0,0,80,3,5,3,10,-1,4,4,0,2],
+  ie_xene: [92,88,64,95,84,91,12,17412,0,0,92,25,1,0,0,0,0,80,5,25,21,23,-1,4,4,2,1],
+  ie_davidsamford: [80,74,56,84,80,82,12,270336,0,0,81,25,1,0,0,0,0,80,3,25,21,23,-1,4,4,2,1],
+  ie_erikeagle: [86,74,62,86,91,90,12,311296,0,0,87,25,1,0,0,0,0,80,4,18,16,14,-1,4,4,2,1],
+  ie_bobbyshearer: [78,82,76,80,74,72,12,384,0,0,79,25,1,0,0,0,0,80,3,25,21,23,-1,3,4,2,1],
+  ie_victoriavanguard: [60,82,88,56,72,58,12,1152,0,0,80,25,0,0,0,0,0,80,3,5,3,10,-1,4,4,0,2],
+  ie_darrenlachance: [72,78,74,62,72,64,86,1572864,0,0,86,25,0,0,0,0,2,80,4,0,-1,-1,-1,4,4,0,0],
+  ie_scottbanyan: [92,48,66,66,70,88,12,131584,0,0,72,25,1,0,0,0,0,80,3,18,16,14,-1,3,4,2,1],
+  ie_suzettehartland: [82,74,64,80,80,82,12,37748736,0,0,79,25,1,0,0,0,0,80,3,25,21,23,-1,3,4,2,1],
+  ie_torch: [92,82,54,94,76,88,12,131588,0,0,89,25,1,0,0,0,0,80,5,25,21,23,-1,4,4,2,1],
+  ie_gazelle: [93,74,56,92,82,90,12,155648,0,0,87,25,1,0,0,0,0,80,4,25,21,23,-1,4,4,2,1],
+  ie_janus: [90,78,82,84,78,86,12,9216,0,0,81,25,0,0,0,0,0,80,3,5,3,10,-1,4,4,0,2],
+  ie_dvalin: [70,94,84,76,68,62,92,1048612,0,0,92,25,0,0,0,0,2,80,5,0,-1,-1,-1,4,4,0,0],
+  ie_willyglass: [60,48,46,62,66,56,12,0,0,0,60,25,1,0,0,0,0,80,2,18,16,14,-1,3,4,2,1]
+});
+EQUIPOS.push(
+  ["Raimon","RAI",["ie_nathanswift","ie_kevindragonfly","ie_judesharp","ie_axelblaze","ie_markevans"],"ie"],
+  ["Raimon: gira nacional","GIR",["ie_hurleykane","ie_erikeagle","ie_suzettehartland","ie_shawnfroste","ie_darrenlachance"],"ie"],
+  ["Raimon: fichajes","FIC",["ie_victoriavanguard","ie_scottbanyan","ie_byronlove","ie_erikeagle","ie_darrenlachance"],"ie"],
+  ["Raimon: veteranos","VET",["ie_jackwallside","ie_willyglass","ie_bobbyshearer","ie_kevindragonfly","ie_markevans"],"ie"],
+  ["Royal Academy y Zeus","ROY",["ie_calebstonewall","ie_davidsamford","ie_judesharp","ie_byronlove","ie_josephking"],"ie"],
+  ["Academia Alius","ALI",["ie_janus","ie_gazelle","ie_torch","ie_xene","ie_dvalin"],"ie"],
+  ["Estrellas del Inazuma","INA",["ie_hurleykane","ie_xene","ie_shawnfroste","ie_axelblaze","ie_markevans"],"ie"]
+);
