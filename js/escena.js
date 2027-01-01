@@ -12,8 +12,8 @@
 
   globalThis.Escena = class {
     constructor(lienzoDom) {
-      const r = this.r = new THREE.WebGLRenderer({ canvas: lienzoDom, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping;
-      const s = this.s = new THREE.Scene(); s.background = new THREE.Color(0xc9d6dc); s.fog = new THREE.Fog(0xc9d6dc, 60, 140);
+      const r = this.r = new THREE.WebGLRenderer({ canvas: lienzoDom, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; this.fin = new Acabado(r);
+      const s = this.s = new THREE.Scene(); s.background = new THREE.Color().setHex(0xc9d6dc, THREE.LinearSRGBColorSpace); s.fog = new THREE.Fog(0xc9d6dc, 60, 140);
       const L = this.sol = new THREE.DirectionalLight(0xffffff, 1); /* solo para las sombras: el color lo calcula js/luz.js */ L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 50 }); L.shadow.bias = -.0006; L.shadow.normalBias = .045; s.add(L, L.target);
       this.redes = []; // las pone ponPista
       this.golpeRed = [0, 0];
@@ -21,13 +21,13 @@
       const m = this.sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: lienzo(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#000'); q.addColorStop(.55, 'rgba(0,0,0,.85)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .012; m.renderOrder = 2; s.add(m);
       this.cam = new THREE.PerspectiveCamera(30, 1, .5, 200); this.foco = V3(); this.lleva = this.vuelta = this.zoom = this.estilo = 0; this.cerca = 1; /* zoom elegido en el menú: 1 = el de fábrica del juego */ this.rampa = 13; this.px = Math.min(devicePixelRatio, 1.5); this.mide(); addEventListener('resize', () => this.mide());
     }
-    mide() { const c = this.cam, a = c.aspect = innerWidth / innerHeight; this.r.setPixelRatio(this.px); this.r.setSize(innerWidth, innerHeight, false); c.updateProjectionMatrix(); }
+    mide() { const c = this.cam, a = c.aspect = innerWidth / innerHeight; this.r.setPixelRatio(this.px); this.r.setSize(innerWidth, innerHeight, false); this.fin.mide(innerWidth * this.px, innerHeight * this.px); c.updateProjectionMatrix(); }
     // partido: un aro del color del equipo bajo cada uno (el que se lleva, entero y con la carga del tiro alrededor) y una flecha sobre su cabeza. Aro de SuperSlopFutbol
     aros(cols) {
       for (const a of this.A || []) { this.s.remove(a); a.material.dispose(); } const g = this.gA ??= new THREE.PlaneGeometry(1.5, 1.5); this.A = cols.map(c => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(c) }, me: { value: 0 }, pw: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `uniform vec3 c; uniform float me, pw; varying vec2 u; float band(float r, float a, float b) { float w = fwidth(r); return smoothstep(a - w, a, r) * (1. - smoothstep(b, b + w, r)); }
           void main() { float r = length(u), g = atan(u.x, -u.y) / 6.2832 + .5; float n = band(r, .49, .62); vec4 o = vec4(c * n, band(r, .44, .67) * .45 + n * .5); if (r < .44) o = vec4(c, .16); if (me > .5) { o = vec4(vec3(1.), band(r, .5, .66)); float d = band(r, .72, .94); if (pw > 0. && d > 0.) o = vec4(g < pw ? mix(vec3(1., .85, .2), vec3(1., .2, .1), g) : vec3(.08, .1, .25), d * (g < pw ? 1. : .45)); } if (o.a < .01) discard; gl_FragColor = o; }` })); m.rotation.x = -Math.PI / 2; m.position.y = .02; m.renderOrder = 90; m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = -4; this.s.add(m); return m; });
-      if (!this.flecha) { this.flecha = new THREE.Mesh(new THREE.ConeGeometry(.17, .3, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.flecha.rotation.x = Math.PI; this.s.add(this.flecha); this.flecha2 = this.flecha.clone(); this.flecha2.material = this.flecha.material.clone(); this.s.add(this.flecha2); } this.flecha.visible = this.flecha2.visible = false;
+      if (!this.flecha) { this.flecha = new THREE.Mesh(new THREE.ConeGeometry(.17, .3, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.flecha.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = sqrt(gl_FragColor.rgb);'); }; this.flecha.rotation.x = Math.PI; this.s.add(this.flecha); this.flecha2 = this.flecha.clone(); this.flecha2.material = this.flecha.material.clone(); this.s.add(this.flecha2); } this.flecha.visible = this.flecha2.visible = false;
       const n = cols.length ? 17 : 6, S = this.sol.shadow; Object.assign(S.camera, { left: -n, right: n, top: n, bottom: -n, far: 70 }); S.camera.updateProjectionMatrix(); S.mapSize.set(n > 6 ? 2048 : 1024, n > 6 ? 2048 : 1024); S.map?.dispose(); S.map = null;
     }
     gol(x) { this.golpeRed[x > 0 ? 1 : 0] = 1; }
@@ -38,7 +38,7 @@
         const t = new THREE.Texture(M.img), c = this.balones[''][1].map; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = c.encoding; if ('colorSpace' in c) t.colorSpace = c.colorSpace; t.anisotropy = 8; t.needsUpdate = true; K[k] = [g, Luz.mat({ map: t }, 'balon')];
       } [this.balon.geometry, this.balon.material] = K[k];
     }
-    ponPista(id, D) { this.est?.fuera(); const e = this.est = new Estadio(D); this.sitio = parseInt(id); this.s.add(e.g); this.redes = e.redes; this.cam.far = 900; this.alumbra(id); }
+    ponPista(id, D) { this.est?.fuera(); const e = this.est = new Estadio(D); this.sitio = parseInt(id); this.s.add(e.g); this.redes = e.redes; this.cam.far = 900; this.alumbra(id); this.fin.pista(id); }
     // los personajes, con la luz del juego para esa pista (js/luz.js); de js/luces.js salen la sombra de los edificios y cuánto se marcan las sombras en el suelo
     alumbra(id) {
       const L = LUCES[id] || { l: [1, .95, .85], d: [-.35, .84, .415], m: 1, g: '' }, lum = Math.max(.02, L.l[0] * .3 + L.l[1] * .59 + L.l[2] * .11), l = this.luz; if (l) { for (const t of [l.envd, l.envs]) t.dispose(); if (L.g) l.cubre.dispose(); }
@@ -47,7 +47,7 @@
     // color del suelo visto desde arriba: es la luz que rebota en piernas y barbillas. El juego también lo pinta al entrar en la pista
     rebote() {
       if (!this.est.tex.every(t => t.image)) return; this.sinRebote = false; const c = new THREE.OrthographicCamera(-P.X, P.X, P.W, -P.W, 0, 3), R = this.suelo ??= new THREE.WebGLRenderTarget(64, 40); c.position.y = 1; c.up.set(0, 0, -1); c.lookAt(0, 0, 0);
-      this.r.setRenderTarget(R); this.r.render(this.est.g, c); this.r.setRenderTarget(null); this.luz.rebota = R.texture;
+      this.r.setRenderTarget(R); this.r.render(this.est.g, c); this.r.setRenderTarget(null); this.luz.rebota = R.texture; this.est.expone(this.fin.P.luz);
     }
     corta(plano, mira, foco) { this.plano = plano; this.mira = mira; if (foco) { this.foco.set(foco.x, 0, foco.z); this.lleva = this.vuelta = 0; } }
     golpe() { this.rampa = 0; } // el balón sale golpeado: la cámara arranca poco a poco
@@ -56,7 +56,7 @@
       const o = this.balon, l = Math.hypot(dx, dz); if (l > 1e-5 && l < 2) o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V3(dz / l, 0, -dx / l), l / P.balon)); o.position.set(b.x, b.y, b.z);
       const h = Math.max(0, b.y - P.balon), m = this.sombra; m.position.x = b.x; m.position.z = b.z; m.scale.setScalar(P.balon * 2.6 * (1 + h * .28)); m.material.opacity = .7 / (1 + h * .35); // justo debajo del balón: al subir, crece y se aclara
       const c = this.A?.length ? this.foco : p; this.sol.target.position.set(c.x, 0, c.z); this.sol.position.copy(this.dirSol).add(this.sol.target.position);
-      this.redes.forEach((n, i) => { const k = this.golpeRed[i] = Math.max(0, this.golpeRed[i] - dt * 1.4); n.scale.x = 1 + Math.sin(k * 22) * k * .3; }); this.camara(b, p, con, dt); if (this.sinRebote) this.rebote(); if (this.luz) Luz.pon(this.luz); this.r.render(this.s, this.cam);
+      this.redes.forEach((n, i) => { const k = this.golpeRed[i] = Math.max(0, this.golpeRed[i] - dt * 1.4); n.scale.x = 1 + Math.sin(k * 22) * k * .3; }); this.camara(b, p, con, dt); if (this.sinRebote) this.rebote(); if (this.luz) Luz.pon(this.luz); const q = this.plano && (this.mira || this.foco); this.fin.pinta(this.s, this.cam, dt, q ? Math.max(1, Math.hypot(this.cam.position.x - q.x, this.cam.position.y - .9, this.cam.position.z - q.z)) : 0);
     }
     // Seguimiento DEL JUEGO (0x829a0a88, 0x829878c8 y «gameplay_cam_tele» de attribdb.vlt): va al balón; si el mismo jugador lo lleva más de 25 tics, pasa a él en 45, y al soltarlo vuelve al balón en otros 45. Avanza un 15 % por tic y, tras un golpeo, arranca en 13 tics
     camara(b, p, con, dt) {
