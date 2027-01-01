@@ -4,15 +4,6 @@
 {
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion(), unb64 = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
   const PIERNA = .86, ESCALA = .86 / 8.92, HOMBRO = 1.4, TALLA = {}, RX = V3(-1, 0, 0), LX = V3(1, 0, 0), DN = V3(0, -1, 0), v1 = V3(), v2 = V3(), v3 = V3(), o1 = V3(), dir = V3(), rep = V3(), ac = V3(), p1 = V3(), p2 = V3(), u1 = V3(), u2 = V3(), ax = V3(), vp = V3(), inv = Qt(); // ESCALA: la de Goku (pierna de 0,86 m), común a todos · HOMBRO: altura de hombros del cuerpo adulto del núcleo; quien no llega juega con un cuerpo de choque más pequeño (talla) · TALLA: retoque por personaje, p. ej. { krillin: 1.1 }. Futbolistas: 0,939, su altura real en la escala de la pista (0,9662 = 0,2945 / 0,3048 m por pie). NBA: su altura real en esa misma escala (1,088 = coronilla / hueso de la cabeza en los modelos de 2K)
-  // luz mate: sin contorno blanco ni la curva de color de la pantalla (la pista tampoco la lleva). lugar: { value } con la luz del trozo de suelo que pisa (Escena.lugar) · borde: cuánto cielo recoge el contorno, siempre del color de la propia tela
-  function mat(o, borde = .22, lugar = { value: 1 }) {
-    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, toneMapped: false, ...o });
-    m.onBeforeCompile = s => {
-      s.uniforms.lugar = lugar; s.vertexShader = 'varying float vAlto;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvAlto = (modelMatrix * vec4(transformed, 1.)).y;');
-      s.fragmentShader = 'uniform float lugar; varying float vAlto;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float rimV = pow(1. - saturate(dot(normalize(vViewPosition), normal)), 3.); outgoingLight *= (1. + rimV * ${borde}) * lugar * mix(.72, 1., smoothstep(0., .7, vAlto)); // cerca del suelo llega menos luz
-        outgoingLight = mix(vec3(dot(outgoingLight, vec3(.3, .59, .11))), outgoingLight, .92); outgoingLight = min(outgoingLight, .75) + .25 * (1. - exp(-4. * max(outgoingLight - .75, 0.))); // los blancos no se queman
-        #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'mate' + borde; return m;
-  }
   const textura = im => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   // NBA: altura y peso reales (FICHAS[id][27] en cm y [28] en kg). El modelo de 2K ya trae la talla de cada uno en el esqueleto (cabeza a 0,857 de su altura); el peso ensancha tronco, brazos y piernas alrededor de sus huesos, sin tocar cabeza, manos ni pies (APROX: 0,5 kg por cm = como viene)
   const medidas = id => { const F = typeof FICHAS === 'undefined' ? null : FICHAS[id]; return F?.[27] ? { cm: F[27], g: id.startsWith('wwe_') ? 0 : /* los de la WWE ya traen su anchura */ Math.max(.95, Math.min(1.15, Math.sqrt(F[28] / F[27] / .5))) - 1 } : null; };
@@ -46,18 +37,20 @@
     });
   };
   globalThis.Cuerpo = class {
-    static mat = mat; static textura = textura; // también las usa js/original.js
+    static textura = textura; // también la usa js/original.js
     constructor(id) {
       const M = this.M = MODELS[id], at = this.at = {}, R = medidas(id), C = typeof CAPAS !== 'undefined' && CAPAS[id]; if (R && !M.geo) ensancha(M, R.g); if (C && !M.cosido) cose(M, C); M.bones.forEach(([n, , x, y, z, , , , , mx, my, mz]) => { at[n] = mx === undefined ? V3(x, y, z) : V3(mx, my, mz); }); // Naruto: la malla viene con los brazos caídos y el hueso trae aparte su giro y su sitio en ella (mx, my, mz)
       if (!M.geo) {
         const g = M.geo = new THREE.BufferGeometry(), set = (n, s, T, c) => g.setAttribute(n, new THREE.BufferAttribute(s.buffer ? s : unb64(s, T), c)); g.setAttribute('position', new THREE.BufferAttribute(M.pos.buffer ? M.pos : unb64(M.pos, Float32Array), 3)); set('normal', M.nor, Float32Array, 3); set('uv', M.uv, Float32Array, 2); set('skinIndex', M.ji, Uint8Array, 4); set('skinWeight', M.jw, Float32Array, 4);
-        g.setIndex(new THREE.BufferAttribute(unb64(M.idx, Uint16Array), 1)); M.groups.forEach(([s, c], i) => g.addGroup(s, c, i)); g.computeBoundingBox();
+        const I = unb64(M.idx, Uint16Array), p = g.attributes.position.array; let vol = 0; for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; vol += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); }
+        if (vol < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; const n = g.attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] *= -1; } // los de la WWE vienen vueltos del revés, y se hacían sombra a sí mismos
+        g.setIndex(new THREE.BufferAttribute(I, 1)); M.groups.forEach(([s, c], i) => g.addGroup(s, c, i)); g.computeBoundingBox();
         M.map = M.img.map(textura);
       }
       const k = this.k = R ? R.cm * .01 * .9662 / (1.088 * at[47].y) : ESCALA * (TALLA[id] || (FUTBOL[id.split('_').pop()] ? .939 : 1)); this.talla = R || FUTBOL[id.split('_').pop()] ? 1 : Math.min(1, at[19].y * k / HOMBRO); this.pz = k * (at[9].distanceTo(at[10]) + at[10].distanceTo(at[11])) / PIERNA; // pz: lo que la cadera sube, baja y se desplaza, según la pierna · talla: lo que encogen en el núcleo su esqueleto y sus cápsulas de choque (js/nucleo.js)
       this.alto = M.geo.boundingBox.max.y * k;
       const B = this.b = M.bones.map(() => new THREE.Bone()); this.q = B.map(Qt); B.forEach((b, i) => { const [n, p] = M.bones[i]; b.position.copy(at[n]); if (p >= 0) { b.position.sub(at[M.bones[p][0]]); B[p].add(b); } });
-      const m = this.mesh = new THREE.SkinnedMesh(M.geo, M.map.map(t => mat({ map: t, alphaTest: .4, side: 2 }, undefined, this.lugar = this.lugar || { value: 1 }))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; M.bones.forEach(([, p], i) => { if (p < 0) m.add(B[i]); });
+      const m = this.mesh = new THREE.SkinnedMesh(M.geo, M.map.map(t => Luz.mat({ map: t, alphaTest: .4, side: 2 }))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; M.bones.forEach(([, p], i) => { if (p < 0) m.add(B[i]); });
       m.bind(new THREE.Skeleton(B, M.bones.map(([n]) => new THREE.Matrix4().makeTranslation(-at[n].x, -at[n].y, -at[n].z))), new THREE.Matrix4()); m.scale.setScalar(k); this.g = new THREE.Group(); this.g.add(m);
       // lo que falta en cada hueso para estar recto como los de la postura
       const fix = (a, b, d) => Qt().setFromUnitVectors(at[b].clone().sub(at[a]).normalize(), d); this.fix = { 19: fix(19, 20, RX), 20: fix(20, 21, RX), 33: fix(33, 34, LX), 34: fix(34, 35, LX), 9: fix(9, 10, DN), 10: fix(10, 11, DN), 13: fix(13, 14, DN), 14: fix(14, 15, DN) };

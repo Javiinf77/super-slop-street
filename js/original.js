@@ -28,7 +28,7 @@
         const ib = M.inv = H.f.ib.slice(); ib.set(unb64(M.ib, Float32Array), C0 * 16); M.cara = cara(H, ib);
       }
       const R = eq && M.ropa?.[eq] || M; if (!R.map) viste(M, R);
-      this.M = M; this.alto = 1.8; this.lugar = { value: 1 }; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(R.geo, R.map.map(t => Cuerpo.mat({ map: t, alphaTest: .4, side: 2 }, .15, this.lugar))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+      this.M = M; this.alto = 1.8; this.giro = { value: .5 }; this.g = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(R.geo, R.map.map((t, i, { length: n }) => Luz.mat({ map: t, alphaTest: .4, side: 2 }, ['cara', 'ojo'][i] || ['camiseta', 'pantalon', 'piel', 'botas'][i - n + 4] || 'pelo', this.giro))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
       const B = Array.from({ length: N }, () => new THREE.Bone()), k = this.k = new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())); k.update = () => { if (k.boneTexture) k.boneTexture.needsUpdate = true; }; m.bind(k, new THREE.Matrix4()); this.g.add(m); // las matrices las escribe pinta, ya en el campo
     }
     // a, b: los 150 huesos del núcleo en dos tics seguidos (8 números: giro, posición y escala) · u: fracción entre los dos
@@ -44,6 +44,7 @@
         const x = G[o], y = G[o + 1], z = G[o + 2], w = G[o + 3], k = G[o + 7] * PIE / 30.48, m = i * 16, a0 = (1 - 2 * (y * y + z * z)) * k, a1 = 2 * (x * y + z * w) * k, a2 = 2 * (x * z - y * w) * k, b0 = 2 * (x * y - z * w) * k, b1 = (1 - 2 * (x * x + z * z)) * k, b2 = 2 * (y * z + x * w) * k, c0 = 2 * (x * z + y * w) * k, c1 = 2 * (y * z - x * w) * k, c2 = (1 - 2 * (x * x + y * y)) * k;
         for (let c = 0; c < 16; c += 4) { const e = ib[m + c], f = ib[m + c + 1], g = ib[m + c + 2], h = c === 12 ? PIE : 0; S[m + c] = a0 * e + b0 * f + c0 * g + G[o + 4] * h; S[m + c + 1] = a1 * e + b1 * f + c1 * g + G[o + 5] * h; S[m + c + 2] = a2 * e + b2 * f + c2 * g + G[o + 6] * h; S[m + c + 3] = c === 12 ? 1 : 0; }
       }
+      const rumbo = (i, j) => Math.atan2(G[i * 8 + 4] - G[j * 8 + 4], G[i * 8 + 6] - G[j * 8 + 6]), d = rumbo(62, 104) - rumbo(3, 30); this.giro.value = Math.max(0, Math.min(1, .5 - (d - Math.PI * Math.round(d / Math.PI)) / 1.2)); // giro de los hombros sobre la cadera, para las arrugas (APROX: 0,6 rad = del todo)
       this.alto = 1.86 * G[2 * 8 + 7]; // de pie
     }
     fuera() { this.mesh.material.forEach(m => m.dispose()); this.k.dispose(); this.g.removeFromParent(); }

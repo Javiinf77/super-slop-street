@@ -156,7 +156,7 @@ PLANTEL.push(
   ["wc_emperadorveknilash","Emperador Vek'nilash"],
   ["wc_senordelinajecapazote","Señor de linaje Capazote"],
   ["wc_akubarelvidente","Akubar el Vidente"],
-  ["wc_taragamanelhambriento","Taragaman el Hambriento"],
+  // sin wc_taragamanelhambriento: Windows Defender puso su modelo en cuarentena el 1-1-2027
   ["wc_skhowl","Skhowl"],
   ["wc_set1_guerrero","Set 1 Guerrero"],
   ["wc_set1_paladin","Set 1 Paladín"],
@@ -423,7 +423,6 @@ Object.assign(FICHAS, {
   wc_emperadorveknilash: [78,97,92,88,62,68,12,420,0,0,90,25,0,0,0,0,0,80,5,5,3,10,-1,4,4,0,2],
   wc_senordelinajecapazote: [68,95,93,80,64,58,12,416,0,0,88,25,0,0,0,0,0,80,5,5,3,10,-1,4,4,0,2],
   wc_akubarelvidente: [68,70,58,78,82,74,12,263168,0,0,77,25,1,0,0,0,0,80,3,18,16,14,-1,3,4,2,1],
-  wc_taragamanelhambriento: [58,90,78,78,50,52,83,1048612,0,0,83,25,0,0,0,0,2,80,4,0,-1,-1,-1,4,4,0,0],
   wc_skhowl: [74,92,82,68,46,60,12,416,0,0,81,25,0,0,0,0,0,80,3,5,3,10,-1,4,4,0,2],
   wc_set1_guerrero: [62,94,88,76,66,58,87,1048736,0,0,87,25,0,0,0,0,2,80,4,0,-1,-1,-1,4,4,0,0],
   wc_set1_paladin: [64,90,90,74,78,62,12,1184,0,0,86,25,0,0,0,0,0,80,4,5,3,10,-1,4,4,0,2],

@@ -18,7 +18,7 @@
   };
   const abre = () => {
     lee(); r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); r.setClearColor(0, 0); esc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(FOV, 1, .5, 200);
-    esc.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.95)); const L = new THREE.DirectionalLight(0xfff3e2, 1.9); L.position.set(-3, 5, 7); esc.add(L); // como js/escena.js: material mate, sin curva de color, y el sol de frente
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; const L = new THREE.DirectionalLight(0xffffff, 1); L.position.copy(Luz.menu.sol).multiplyScalar(8); L.target.position.y = 1; L.position.y += 1; L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 1, far: 16 }); L.shadow.bias = -.0006; L.shadow.normalBias = .02; esc.add(L, L.target); // solo para la sombra propia: el color lo calcula js/luz.js
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#000b'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
     sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); sombra.rotation.x = -Math.PI / 2; sombra.renderOrder = -1; esc.add(sombra);
   };
@@ -40,10 +40,10 @@
       if (f.cv.width !== w || f.cv.height !== h) { f.cv.width = w; f.cv.height = h; } if (r.domElement.width !== w || r.domElement.height !== h) r.setSize(w, h, false);
       if (f.h) B.pinta(f.h[k], f.h[k + 1], m - k); else B.pinta(muestra(s, J, 2 * m), 0, dt);
       cam.aspect = w / h; cam.position.set(0, U * .56, U / 2 / Math.tan(FOV * Math.PI / 360)); cam.lookAt(0, U * .47, 0); cam.updateProjectionMatrix(); sombra.scale.set(B.alto * .62, B.alto * .5, 1);
-      B.g.visible = true; r.render(esc, cam); B.g.visible = false; const g = f.cv.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(r.domElement, 0, 0);
+      B.g.visible = true; Luz.pon(Luz.menu); r.render(esc, cam); B.g.visible = false; const g = f.cv.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(r.domElement, 0, 0);
     }
   };
-  const quita = () => { cancelAnimationFrame(raf); raf = 0; F.forEach((f, i) => { if (f) { suelta(f); f.cv.remove(); F[i] = null; } }); if (!r) return; sombra.geometry.dispose(); sombra.material.map.dispose(); sombra.material.dispose(); r.dispose(); r.forceContextLoss(); r = esc = cam = sombra = null; U = MIN; };
+  const quita = () => { cancelAnimationFrame(raf); raf = 0; F.forEach((f, i) => { if (f) { suelta(f); f.cv.remove(); F[i] = null; } }); if (!r) return; sombra.geometry.dispose(); sombra.material.map.dispose(); sombra.material.dispose(); Luz.suelta(); r.dispose(); r.forceContextLoss(); r = esc = cam = sombra = null; U = MIN; };
   globalThis.Figuras = {
     pon(caja, lado, id) {
       let f = F[lado]; if (!id || !caja.clientWidth) { if (f) { suelta(f); f.cv.remove(); F[lado] = null; } return; } // sin personaje, o con la caja oculta (móvil): no se carga nada
