@@ -26,7 +26,7 @@
   const ropa = (p, u) => { const c = p.slice(0, 4).map(id => id.split('_').pop()).find(c => Object.hasOwn(EQUIPACIONES, c)); return c && EQUIPACIONES[c][u]; }; // la camiseta que se enseña: la del primer futbolista que tenga
 
   // ---------- estado ----------
-  let pan = null, sub = null, S = null, modo = 'casa', dos = false, msg = '', codigo = '', hueco = null, de = '', carga = '', vez = 0, filtro = '', T = null; // pan: pantalla (null = jugando) · sub: lo que se ve en el panel de la configuración · S: selección de equipos · hueco: [equipo, puesto] que se cambia (equipo 't': el que se está creando, T) · filtro: puesto que se enseña al elegir jugador · de: a dónde vuelve «Controles» · vez: para olvidar lo que se cancela
+  let pan = null, sub = null, S = null, modo = 'casa', dos = false, msg = '', codigo = '', hueco = null, de = {}, carga = '', vez = 0, filtro = '', T = null; // pan: pantalla (null = jugando) · sub: lo que se ve en el panel de la configuración · S: selección de equipos · hueco: [equipo, puesto] que se cambia (equipo 't': el que se está creando, T) · filtro: puesto que se enseña al elegir jugador · de: a dónde vuelven «Opciones» y «Controles» · vez: para olvidar lo que se cancela
   let o = null, M = null, acabado = false, visto = '', tGol = 0; // el partido: opciones, último marcador, si ya terminó
   const C = () => CFG[modo], manda = () => modo === 'casa' || Red.rol === 'anfitrion';
 
@@ -75,11 +75,11 @@
   const jugador = id => { const F = FICHAS[id]; return `<div data-p="ficha">${cara(id)}<h2 class="s-t">${esc(NOMBRE[id])}</h2><p>${[CLUB[id]?.replace(/, (local|visitante)$/, ''), F[27] && `${(F[27] / 100).toFixed(2).replace('.', ',')} m · ${F[28]} kg`, Estilos.de(id).nombre].filter(Boolean).join(' · ')}</p>${barras([[`Nota (${puesto(id)})`, F[10]], ...['Velocidad', 'Físico', 'Defensa', 'Tiro', 'Pase', 'Regate', 'Portero'].map((n, i) => [n, F[i]])])}</div>`; };
 
   // ---------- pantallas ----------
-  const logo = '<h1 class="s-t s-logo"><small>Super Slop</small>Street</h1>';
   const H = {
-    inicio: () => lado(logo, `${avisoMsg()}${hay ? bot('casa', 'Jugar', 'si') + bot('dos', 'Dos jugadores') : ''}${bot('online', 'Jugar online', hay ? '' : 'si')}${hay ? bot('mios', 'Tus equipos') : ''}${bot('opciones', 'Opciones')}${bot('controles', 'Controles')}${globalThis.Cuenta?.lista ? `<a class="s-b" data-a="cuenta" href="${Slop.index}#cuenta">${Cuenta.nombre ? 'Tu cuenta: ' + esc(Cuenta.nombre) : 'Entrar en tu cuenta'}</a>` : ''}${bot('juegos', 'Todos los juegos')}<p class="nota" data-va>${progreso()}</p>`),
+    inicio: () => Slop.inicio('Street', '', { aviso: avisoMsg(), partido: hay }),
+    jugar: () => Slop.jugar(),
     online: () => hoja('', cab('Jugar online'), `<form class="red"><label>Tu nombre<input id="nombre" maxlength="14" autocomplete="nickname" spellcheck="false"></label><div class="dos"><section><h2 class="s-t">Crear una sala</h2><p>Hasta cuatro personas. Te damos un código para tus amigos.</p>${bot('creaSala', 'Crear sala', 'si', hay ? '' : ' disabled')}</section><section><h2 class="s-t">Entrar en una sala</h2><label>Código<input id="codigo" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>${bot('entra', 'Entrar')}</section></div>${avisoMsg()}</form>`),
-    opciones: () => hoja('', cab('Opciones'), `<div class="ops">${fila('Cámara', 'zoom', ZOOM, CFG.zoom, true)}${fila('Sonido', 'son', [[1, 'Sí'], [0, 'No']], CFG.son, true)}</div>`), // de cada persona: también en la sala de otro
+    opciones: () => hoja('', cab('Opciones', de.opciones === 'inicio' ? Slop.ajustes(hay ? [['mios', 'Tus equipos']] : []) : ''), `<div class="ops">${fila('Cámara', 'zoom', ZOOM, CFG.zoom, true)}${fila('Sonido', 'son', [[1, 'Sí'], [0, 'No']], CFG.son, true)}</div>`), // de cada persona: también en la sala de otro
     partido: () => { const q = S.q, L = LIGAS[S.l[q]], K = L[2].filter(cabe); let g = ''; return hoja('', cab(dos && q && !CFG.dos ? 'Elige rival' : ['Elige tu equipo', 'Elige rival'][q], bot('azar', 'Al azar')), `<div class="elige"><div class="quienes">${seg('Saga', LIGAS.flatMap((x, i) => fuera(x) ? [] : [[`liga:${q}:${i}`, x[1]]]), `liga:${q}:${S.l[q]}`)}<div class="caras">${K.map(k => { const h = GRUPO[EQUIPOS[k][3]]; return `${h && h !== g ? `<h3>${g = h}</h3>` : ''}<button class="cara" data-a="equipo:${q}:${k}" aria-pressed="${k === C().eq[q].k}">${emblema(k)}<b class="${muy(EQUIPOS[k][0])}">${esc(EQUIPOS[k][0])}</b></button>`; }).join('')}</div></div><div class="ficha"><div class="fig"></div>${fichaEq()}</div></div>`); },
     config: () => { const R = reglas(CFG.casa); return config(R, cab(`${esc(R.nom[0])} <small>contra</small> ${esc(R.nom[1])}`, `<span data-va>${progreso()}</span>${bot('empieza', 'Empezar', 'si')}`), () => ''); },
     sala: () => { const yo = Red.P.find(p => p.id === Red.id), si = manda(); return config(si ? reglas(CFG.sala) : Red.R, cab(`<small>Sala</small> <span class="cod">${esc(Red.codigo)}</span>`, `<span data-va class="abajo">${progreso()}</span>${bot('copia', 'Copiar enlace')}${si ? bot('equipos', 'Cambiar equipos') + bot('empieza', 'Empezar', 'si') : `<span>${Red.partido ? 'Entras en el próximo partido' : 'Empieza el anfitrión'}</span>`}`, 'sal', 'Salir'), q => (Red.P.filter(p => p.eq === q).map(p => `<span class="s-tecla${p === yo ? ' yo' : ''}">${esc(p.n)}</span>`).join(' ') || 'La máquina') + (yo && yo.eq !== q ? ' ' + bot(`mio:${q}`, 'Pasar a este equipo') : '')); },
@@ -102,13 +102,13 @@
   const parcha = () => { // al mover el foco: solo lo que lleva data-p, para no quitar de debajo la casilla que se está pulsando
     const h = H[pan](); if (h === visto) return; const t = document.createElement('template'); t.innerHTML = visto = h; for (const x of t.content.querySelectorAll('[data-p]')) { const y = $(`#menu [data-p="${x.dataset.p}"]`); if (y && y.outerHTML !== x.outerHTML) y.replaceWith(x); } figuras();
   };
-  const fondo = () => { if (pan === 'inicio') Campo.portada(CFG.casa.pista, CFG.casa.eq.flatMap(e => e.p).filter(id => !CLUB_DISCO.has(id))); else Campo.finPortada(); }; // detrás del menú: su pista y uno de sus jugadores
+  const fondo = () => { if (pan === 'inicio' || pan === 'jugar') Campo.portada(CFG.casa.pista, CFG.casa.eq.flatMap(e => e.p).filter(id => !CLUB_DISCO.has(id))); else Campo.finPortada(); }; // detrás del menú: su pista y uno de sus jugadores
   const focoEq = () => { const k = S.k[S.q], K = LIGAS[S.l[S.q]][2].filter(cabe); return `[data-a="equipo:${S.q}:${K.includes(k) ? k : K[0]}"]`; };
   const elegir = (q = 0) => { const E = C().eq; S = { q, l: E.map(e => ligaDe(e.k)), k: E.map(e => e.k) }; abre('partido', focoEq()); };
   const deLado = d => { if (pan === 'partido') { const V = LIGAS.flatMap((x, i) => fuera(x) ? [] : [i]), n = V[(V.indexOf(S.l[S.q]) + d + V.length) % V.length]; A.liga(S.q, n, true); } else if (pan === 'elige') { const F = ['', 'POR', 'DEF', 'DEL']; filtro = F[(F.indexOf(filtro) + d + 4) % 4]; pinta('.rejilla button:not([hidden])'); } else if (pan === 'config' || pan === 'sala') { const F = ['', 'alineacion', 'balon']; A.abre(F[(F.indexOf(sub || '') + d + 3) % 3]); } }; // L1 y R1, o Q y E
   const abre = (p, foco = true) => { if (p !== pan) sub = null; pan = p; if (o) { Campo.sordo = true; Mandos.suelta(); } if (p !== 'inicio' && p !== 'online') msg = ''; pinta(foco); };
   const cierra = () => { pan = null; visto = ''; figuras(); fondo(); const e = $('#menu'); e.hidden = true; e.className = ''; e.innerHTML = ''; document.activeElement?.blur(); $('#marcador').hidden = false; Campo.sordo = false; Mandos.suelta(); Mandos.calla = true; };
-  const inicio = m => { vez++; if (o) Campo.para(); o = M = null; modo = 'casa'; msg = m || ''; abre('inicio'); };
+  const inicio = (m, foco) => { vez++; if (o) Campo.para(); o = M = null; modo = 'casa'; msg = m || ''; abre('inicio', foco); };
   const sinHash = () => { codigo = ''; if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; } };
 
   // ---------- partido ----------
@@ -139,7 +139,7 @@
   const entra = c => { codigo = c; modo = 'sala'; carga = 'red'; msg = ''; abre('carga'); Red.entra(c, CFG.nombre); }, limpia = t => t.split('#').pop().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const reparte = () => { guarda(); if (modo === 'sala' && Red.rol === 'anfitrion') Red.cambia(reglas(CFG.sala)); };
   const A = {
-    casa() { baja(); modo = 'casa'; dos = false; elegir(); }, dos() { baja(); modo = 'casa'; dos = true; elegir(); }, online() { msg = ''; abre('online'); }, controles() { de = pan; abre('controles'); }, opciones() { de = pan; abre('opciones'); }, juegos() { Slop.volver(); }, empieza, revancha: empieza,
+    jugar() { abre('jugar'); }, solo() { baja(); modo = 'casa'; dos = false; elegir(); }, dos() { baja(); modo = 'casa'; dos = true; elegir(); }, online() { msg = ''; abre('online'); }, controles() { de.controles = pan; abre('controles'); }, opciones() { de.opciones = pan; abre('opciones'); }, juegos() { Slop.volver(); }, cuenta() { Slop.cuenta(); }, empieza, revancha: empieza,
     creaSala() { if (!quien()) { msg = 'Escribe tu nombre.'; return pinta('#nombre'); } baja(); codigo = ''; modo = 'sala'; carga = 'red'; abre('carga'); Red.crea(CFG.nombre); },
     entra() { const c = limpia($('#codigo').value); codigo = c; if (c.length !== 5) { msg = 'El código son 5 letras o números.'; CFG.nombre = $('#nombre').value.trim(); return pinta('#codigo'); } if (quien()) entra(c); else { msg = 'Escribe tu nombre.'; pinta('#nombre'); } },
     liga(q, i, lado) { q = +q; const L = LIGAS[S.l[q] = +i][2].filter(cabe), k = C().eq[q].k; S.k[q] = L.includes(k) ? k : L[0]; pinta(lado ? focoEq() : `[data-a="liga:${q}:${i}"]`); },
@@ -167,12 +167,12 @@
   const atras = () => {
     Son.da('atras', .5); tSon = performance.now();
     if ((pan === 'config' || pan === 'sala') && sub) { sub = null; return pinta('[data-a="abre:"]'); } if (pan === 'config') return elegir(1);
-    if (pan === 'partido') { if (S.q) { S.q = 0; return pinta(focoEq()); } return modo === 'sala' ? vuelve() : inicio(); }
-    if (pan === 'pausa') sigue(); else if (pan === 'elige') vuelve(); else if (pan === 'creador') abre('mios', `[data-a="edita:${T.i}"]`); else if (pan === 'controles' || pan === 'opciones') abre(de, `[data-a="${pan}"]`); else if (pan === 'sala') $('[data-a="sal"]').focus(); else if (pan === 'fin') { if (modo === 'casa') A.sal(); }
-    else if (pan === 'carga') { vez++; if (carga === 'red') { Red.sal(); inicio(); } else if (modo === 'casa') A.sal(); else if (carga === 'nucleo') abre('sala'); } else if (pan !== 'inicio') { sinHash(); inicio(); }
+    if (pan === 'partido') { if (S.q) { S.q = 0; return pinta(focoEq()); } return modo === 'sala' ? vuelve() : abre('jugar', `[data-a="${dos ? 'dos' : 'solo'}"]`); }
+    if (pan === 'pausa') sigue(); else if (pan === 'elige') vuelve(); else if (pan === 'creador') abre('mios', `[data-a="edita:${T.i}"]`); else if (pan === 'controles' || pan === 'opciones') abre(de[pan], `[data-a="${pan}"]`); else if (pan === 'mios') abre('opciones', '[data-a="mios"]'); else if (pan === 'sala') $('[data-a="sal"]').focus(); else if (pan === 'fin') { if (modo === 'casa') A.sal(); }
+    else if (pan === 'carga') { vez++; if (carga === 'red') { Red.sal(); inicio(); } else if (modo === 'casa') A.sal(); else if (carga === 'nucleo') abre('sala'); } else if (pan !== 'inicio') { sinHash(); inicio('', `[data-a="${pan}"]`); }
   };
   let tSon = 0; // al pulsar cambia el foco: que no suenen las dos cosas
-  const pulsa = b => { if (!b || b.disabled) return; if (b.dataset.a !== 'atras') Son.da(b.dataset.a === 'sal' ? 'atras' : 'acepta', .5); tSon = performance.now(); if (b.href) { location.href = b.href; return; } const [a, ...x] = (b.dataset.a || '').split(':'); A[a]?.(...x); };
+  const pulsa = b => { if (!b || b.disabled) return; if (b.dataset.a !== 'atras') Son.da(b.dataset.a === 'sal' ? 'atras' : 'acepta', .5); tSon = performance.now(); const [a, ...x] = (b.dataset.a || '').split(':'); A[a]?.(...x); };
 
   // ---------- teclado y mando ----------
   const ve = c => { // al botón más cercano en esa dirección
@@ -210,9 +210,9 @@
       Red.alFallo = t => { const entraba = pan === 'carga' && carga === 'red' && codigo; inicio(t); if (entraba) abre('online'); else sinHash(); };
       abre('inicio'); if (PC) baja(); /* en la web, solo cuando hace falta: quien se une a una sala no lo usa */ this.enlace(); requestAnimationFrame(mira);
     },
-    va() { if (pan === 'inicio' && globalThis.Cuenta?.lista && !$('[data-a="cuenta"]')) { visto = ''; return pinta(); } visto = ''; for (const e of document.querySelectorAll('[data-va]')) e.textContent = progreso(); const b = $('.barra i'); if (b) b.style.width = va * 100 + '%'; },
+    va() { if (pan === 'opciones' && de.opciones === 'inicio' && globalThis.Cuenta?.lista && !$('[data-a="cuenta"]')) { visto = ''; return pinta(); } visto = ''; for (const e of document.querySelectorAll('[data-va]')) e.textContent = progreso(); const b = $('.barra i'); if (b) b.style.width = va * 100 + '%'; },
     enlace() { const c = limpia(location.hash); if (!location.hash || c.length !== 5) return; if (CFG.nombre) entra(c); else { codigo = c; abre('online'); } }, // …partido.html#CÓDIGO: directo a esa sala
   };
 }
-{ const s = document.createElement('script'); s.src = location.protocol === 'file:' ? '../comun/cuenta.js' : '/super-slop/comun/cuenta.js'; s.onload = () => Menu.va(); document.head.append(s); } // las cuentas (comun/cuenta.js): si no está, el juego va igual
+Slop.cuentas(() => Menu.va()); // las cuentas (comun/cuenta.js): si no está, el juego va igual
 addEventListener('load', () => Menu.init());
