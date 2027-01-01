@@ -86,7 +86,7 @@ const Campo = {
       if (esc.mira !== p) this.giro = w; else this.giro += Math.atan2(Math.sin(w - this.giro), Math.cos(w - this.giro)) * (1 - Math.exp(-3 * dt));
       const [x, z] = en(this.giro), m = (v, t) => Math.max(-t, Math.min(t, v)); esc.corta([m(x, PISTA.L - .8), 1.6, m(z, PISTA.W - .8)], p);
     }
-    esc.pinta(P, C[Math.max(0, b.ll[o.yo[0]])].g.position, false, P.x - d.x, P.z - d.z, dt); this.bx = P;
+    esc.pinta(P, C[Math.max(0, b.ll[o.yo[0]])].g.position, false, P.x - d.x, P.z - d.z, dt); this.bx = P; if (!this.sordo) Slop.listo();
     const v = this.v3 ??= new THREE.Vector3(); this.L.forEach((e, k) => { if (!e) return; const B = C[b.ll[k]]; if (!B || cine || o.yo.includes(k)) { e.style.visibility = 'hidden'; return; } v.set(B.g.position.x, B.alto + .35, B.g.position.z).project(esc.cam); e.style.visibility = 'visible'; e.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) * innerWidth / 2 | 0}px,${(1 - v.y) * innerHeight / 2 | 0}px)`; });
     if (ahora - this.tM > 100 || viva.fin && !this.finOk) { this.tM = ahora; if (viva.fin && !this.finOk) Son.pasa('final'); this.finOk = viva.fin; if (!this.P) Son.fondo(Math.max(0, Math.min(1, Math.abs(P.x) / PISTA.L * 2 - 1))); this.alMarcador?.({ m: viva.m, t: viva.t, e: viva.e, fin: viva.fin, saco: viva.e > 1 && viva.e < 5 && o.yo.some(k => { const j = viva.J[viva.ll[k]]; return j && Math.hypot(j.x - viva.b[0], j.z - viva.b[2]) < 1.8; }) }); }
   },
