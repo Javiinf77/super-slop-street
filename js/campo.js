@@ -3,9 +3,17 @@
 // opciones de Campo.juega: { eqs, nom, sig, pista, tipo (tiempo, goles, sala o rey), tope, balon (0 normal, 1 blando, 2 ligero), dibujo (uno de BALONES o ''), gente: [{ n, eq }], yo: [personas de este ordenador], red: null | 'anfitrion' | 'invitado' }
 const Campo = {
   COL: ['#ffe23d', '#ff4fa8'], esc: null, C: [], o: null, jugando: false, datos: { fps: 0, ms: 0, p95: 0 }, alFoto: null, alMando: null, alMarcador: null, alFallo: null, turno: 0, P: false, cerca: 1, L: [], idos: new Set(), s: new Float32Array(58),
+  // detrás del menú de inicio: una pista con uno de los personajes del equipo, a la derecha del panel. Nada de esto es del partido
+  async portada(pista, ids) {
+    if (this.por || this.o) return; const yo = this.por = {}, id = ids[0] || 'goku', esc = this.esc ??= new Escena(document.getElementById('c'));
+    try { const [D] = await Promise.all([Carga.js('pistas', pista, PISTAS), Carga.model(id)]); if (this.por !== yo) return; if (this.sitio !== pista) { PISTA.pon(D.med); esc.ponPista(pista, D); this.sitio = pista; } } catch (e) { console.warn('portada', e); return; }
+    const Z = FIGURAS_POSE, A = new Int16Array(Uint8Array.from(atob(Z.S), c => c.charCodeAt(0)).buffer), J = { i: 0, n: Z.n, L: 2 * (Z.n - 1), A }, B = yo.B = new Cuerpo(id), z = PISTA.W * .25; B.g.position.set(-1, 0, z); esc.s.add(B.g); esc.aros([]); esc.balon.position.set(-.1, PISTA.balon, z + .75); esc.balon.visible = true; let antes = 0;
+    esc.r.setAnimationLoop(t => { if (this.por !== yo) return; const dt = Math.min(.1, (t - antes) / 1000); if (dt < .03) return; antes = t; const k = t / 9000, c = esc.cam, w = innerWidth, h = innerHeight, x = w > h ? .32 : 0; muestra(this.s, J, (t * .03) % J.L); B.g.rotation.y = .75; B.pinta(this.s, 0, dt); esc.lugar(B, dt); const m = B.alto * .44, q = Math.max(5.4, B.alto * 2.9); c.fov = 30; c.setViewOffset(w, h, -w * x, 0, w, h); c.position.set(-1 + Math.sin(.75 + Math.sin(k) * .12) * q, 1.35, z + Math.cos(.75 + Math.sin(k) * .12) * q); c.lookAt(-1, m, z); const L = esc.sol, d = this.v4 ??= new THREE.Vector3(); d.copy(L.position).sub(L.target.position); L.target.position.copy(B.g.position); L.position.copy(B.g.position).add(d); esc.r.render(esc.s, c); });
+  },
+  finPortada() { const P = this.por; if (!P) return; this.por = null; P.B?.fuera(); const e = this.esc; if (!e) return; e.r.setAnimationLoop(null); e.cam.clearViewOffset(); },
   async juega(o) {
-    this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = o.pista, nuevo = !this.esc, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
-    if (nuevo) this.oye();
+    this.finPortada(); this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = o.pista, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
+    if (!this.oido) this.oye();
     const [D, , pel] = await Promise.all([Carga.js('pistas', sitio, PISTAS), !fuera && Nucleo.abre(), o.dibujo ? Carga.balon(o.dibujo).catch(() => null) : null, ...[...new Set(QUIEN)].map(q => Carga.model(q))]); if (yo !== this.turno) return;
     const KIT = QUIEN.map((_, i) => o.equ?.[+(i > 4)] | 0); await Promise.all(QUIEN.map((q, i) => EQUIPACIONES.trae(q, KIT[i]).catch(e => console.warn('sin equipación', q, e)))); if (yo !== this.turno) return; // o.equ: 0 local o 1 visitante, por equipo
     if (this.sitio !== sitio) { PISTA.pon(D.med); esc.ponPista(sitio, D); this.sitio = sitio; }
@@ -39,6 +47,7 @@ const Campo = {
   // --- mandos. El menú puede callarlos con Campo.sordo mientras está abierto en una sala ---
   sordo: false,
   oye() {
+    this.oido = true;
     addEventListener('keydown', e => { if (!this.jugando || this.P || this.sordo || e.ctrlKey || e.metaKey || e.altKey || !TECLAS[e.code]) return; e.preventDefault(); if (e.repeat) return; Mandos.tec.add(e.code); Mandos.min[e.code] = 3; });
     addEventListener('keyup', e => Mandos.tec.delete(e.code)); addEventListener('blur', () => Mandos.suelta());
   },
