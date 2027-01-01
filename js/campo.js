@@ -3,14 +3,24 @@
 // opciones de Campo.juega: { eqs, nom, sig, pista, tipo (tiempo, goles, sala o rey), tope, balon (0 normal, 1 blando, 2 ligero), dibujo (uno de BALONES o ''), gente: [{ n, eq }], yo: [personas de este ordenador], red: null | 'anfitrion' | 'invitado' }
 const Campo = {
   COL: ['#ffe23d', '#ff4fa8'], esc: null, C: [], o: null, jugando: false, datos: { fps: 0, ms: 0, p95: 0 }, alFoto: null, alMando: null, alMarcador: null, alFallo: null, turno: 0, P: false, cerca: 1, L: [], idos: new Set(), s: new Float32Array(58),
-  // detrás del menú de inicio: una pista con uno de los personajes del equipo, a la derecha del panel. Nada de esto es del partido
-  async portada(pista, ids) {
-    if (this.por || this.o) return; const yo = this.por = {}, id = ids[0] || 'goku', esc = this.esc ??= new Escena(document.getElementById('c'));
-    try { const [D] = await Promise.all([Carga.js('pistas', pista, PISTAS), Carga.model(id)]); if (this.por !== yo) return; if (this.sitio !== pista) { PISTA.pon(D.med); esc.ponPista(pista, D); this.sitio = pista; } } catch (e) { console.warn('portada', e); return; }
-    const Z = FIGURAS_POSE, A = new Int16Array(Uint8Array.from(atob(Z.S), c => c.charCodeAt(0)).buffer), J = { i: 0, n: Z.n, L: 2 * (Z.n - 1), A }, B = yo.B = new Cuerpo(id), z = PISTA.W * .25; B.g.position.set(-1, 0, z); esc.s.add(B.g); esc.aros([]); esc.balon.position.set(-.1, PISTA.balon, z + .75); esc.balon.visible = true; let antes = 0;
-    esc.r.setAnimationLoop(t => { if (this.por !== yo) return; const dt = Math.min(.1, (t - antes) / 1000); if (dt < .03) return; antes = t; const k = t / 9000, c = esc.cam, w = innerWidth, h = innerHeight, x = w > h ? .32 : 0; muestra(this.s, J, (t * .03) % J.L); B.g.rotation.y = .75; B.pinta(this.s, 0, dt); esc.lugar(B, dt); const m = B.alto * .44, q = Math.max(5.4, B.alto * 2.9); c.fov = 30; c.setViewOffset(w, h, -w * x, 0, w, h); c.position.set(-1 + Math.sin(.75 + Math.sin(k) * .12) * q, 1.35, z + Math.cos(.75 + Math.sin(k) * .12) * q); c.lookAt(-1, m, z); const L = esc.sol, d = this.v4 ??= new THREE.Vector3(); d.copy(L.position).sub(L.target.position); L.target.position.copy(B.g.position); L.position.copy(B.g.position).add(d); esc.r.render(esc.s, c); });
+  // detrás del menú de inicio: un personaje al azar, en una pista al azar, dando toques y regateando. Los movimientos son tomas del motor anterior (assets/toques.js); nada de esto es del partido. ids: entre quiénes se sortea
+  async portada(pistas, ids) {
+    if (this.por || this.o) return; const yo = this.por = {}, esc = this.esc ??= new Escena(document.getElementById('c')), uno = L => L[Math.random() * L.length | 0]; let pista = this.sitio === this.casa && this.casa || uno(pistas), id, D;
+    for (let i = 0; ; i++) { id = uno(ids); try { [D] = await Promise.all([Carga.js('pistas', pista, PISTAS), Carga.model(id)]); break; } catch (e) { console.warn('portada', e); if (i > 2) { Slop.listo(); return; } pista = uno(pistas); } if (this.por !== yo) return; }
+    if (this.por !== yo) return; if (this.sitio !== pista) { PISTA.pon(D.med); esc.ponPista(pista, D); this.sitio = pista; } this.casa = pista;
+    const N = 61, B = yo.B = new Cuerpo(id), k = Math.min(1, B.talla || 1), s = this.s, b = { x: 0, y: 0, z: 0 }, p = { x: 0, z: 0 }, foco = { x: 0, z: 0 }, orden = TOQUES.map((_, i) => i).sort(() => Math.random() - .5); let T, A, n = 0, t0 = 0, antes = 0, giro = 0, va = 0;
+    const toma = t => { T = TOQUES[orden[n++ % orden.length]]; A = T.A ??= new Int16Array(Uint8Array.from(atob(T.d), c => c.charCodeAt(0)).buffer); t0 = t; giro = Math.random() * 1.8 - .9 + Math.PI / 2; va = Math.random() < .5 ? -1 : 1; foco.x = foco.z = 0; };
+    esc.s.add(B.g); esc.aros([]); esc.balon.visible = esc.sombra.visible = true; toma(performance.now()); let bx = A[58] / 1024, bz = A[60] / 1024;
+    esc.r.setAnimationLoop(t => {
+      if (this.por !== yo) return; const dt = Math.min(.1, (t - antes) / 1000); antes = t; let q = (t - t0) * .03; if (q >= T.n - 1) { toma(t); q = 0; } const i = Math.max(0, q | 0) * N, w = Math.max(0, q - i / N), v = j => A[i + j] + (A[i + N + j] - A[i + j]) * w;
+      for (let h = 0; h < 52; h += 4) { const u = A[i + h] * A[i + N + h] + A[i + h + 1] * A[i + N + h + 1] + A[i + h + 2] * A[i + N + h + 2] + A[i + h + 3] * A[i + N + h + 3] < 0 ? -1 : 1; let l = 0; for (let j = h; j < h + 4; j++) { s[j] = A[i + j] * (1 - w) + A[i + N + j] * u * w; l += s[j] * s[j]; } l = Math.sqrt(l); for (let j = h; j < h + 4; j++) s[j] /= l; }
+      for (let j = 52; j < 55; j++) s[j] = v(j) / 8192; const x = v(55) / 1024 * k, z = v(56) / 1024 * k, vel = dt ? Math.hypot(x - p.x, z - p.z) / dt / 60 : 0; p.x = x; p.z = z; B.g.position.set(x, 0, z); B.g.rotation.y = v(57) / 2048; B.pinta(s, vel, dt); esc.lugar(B, dt);
+      b.x = v(58) / 1024 * k; b.z = v(60) / 1024 * k; b.y = PISTA.balon + (v(59) / 1024 - PISTA.balon) * k; // los bajitos dan los toques a su altura
+      const f = Math.min(1, dt * 2.5), W = innerWidth, H = innerHeight, d = W > H ? 6.6 : 8.4, g = giro + va * (t - t0) * .000025; foco.x += (x - foco.x) * f; foco.z += (z - foco.z) * f; esc.cam.setViewOffset(W, H, W > H ? -W * .2 : 0, W > H ? 0 : H * .1, W, H);
+      esc.plano = [foco.x + Math.sin(g) * d, 1.25, foco.z + Math.cos(g) * d]; esc.mira = foco; esc.pinta(b, p, false, b.x - bx, b.z - bz, dt); bx = b.x; bz = b.z; if (!yo.ya) { yo.ya = true; Slop.listo(); }
+    });
   },
-  finPortada() { const P = this.por; if (!P) return; this.por = null; P.B?.fuera(); const e = this.esc; if (!e) return; e.r.setAnimationLoop(null); e.cam.clearViewOffset(); },
+  finPortada() { const P = this.por; if (!P) return; this.por = null; P.B?.fuera(); const e = this.esc; if (!e) return; e.r.setAnimationLoop(null); e.plano = e.mira = null; e.cam.clearViewOffset(); },
   async juega(o) {
     this.finPortada(); this.para(); const yo = this.turno, QUIEN = o.eqs.flatMap(e => [e[4], ...e.slice(0, 4)]), fuera = o.red === 'invitado', sitio = o.pista, esc = this.esc ??= new Escena(document.getElementById('c')); // el núcleo cuenta primero al portero
     if (!this.oido) this.oye();

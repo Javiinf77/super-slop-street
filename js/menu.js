@@ -102,7 +102,7 @@
   const parcha = () => { // al mover el foco: solo lo que lleva data-p, para no quitar de debajo la casilla que se está pulsando
     const h = H[pan](); if (h === visto) return; const t = document.createElement('template'); t.innerHTML = visto = h; for (const x of t.content.querySelectorAll('[data-p]')) { const y = $(`#menu [data-p="${x.dataset.p}"]`); if (y && y.outerHTML !== x.outerHTML) y.replaceWith(x); } figuras();
   };
-  const fondo = () => { if (pan === 'inicio' || pan === 'jugar') Campo.portada(CFG.casa.pista, CFG.casa.eq.flatMap(e => e.p).filter(id => !CLUB_DISCO.has(id))); else Campo.finPortada(); }; // detrás del menú: su pista y uno de sus jugadores
+  const fondo = () => { if (pan === 'inicio' || pan === 'jugar') Campo.portada(Object.keys(CALLES), Object.keys(NOMBRE).filter(id => FICHAS[id] && !CLUB_DISCO.has(id))).catch(e => { console.warn('portada', e); Slop.listo(); }); else { Campo.finPortada(); Slop.listo(); } }; // detrás del menú: pista y personaje al azar
   const focoEq = () => { const k = S.k[S.q], K = LIGAS[S.l[S.q]][2].filter(cabe); return `[data-a="equipo:${S.q}:${K.includes(k) ? k : K[0]}"]`; };
   const elegir = (q = 0) => { const E = C().eq; S = { q, l: E.map(e => ligaDe(e.k)), k: E.map(e => e.k) }; abre('partido', focoEq()); };
   const deLado = d => { if (pan === 'partido') { const V = LIGAS.flatMap((x, i) => fuera(x) ? [] : [i]), n = V[(V.indexOf(S.l[S.q]) + d + V.length) % V.length]; A.liga(S.q, n, true); } else if (pan === 'elige') { const F = ['', 'POR', 'DEF', 'DEL']; filtro = F[(F.indexOf(filtro) + d + 4) % 4]; pinta('.rejilla button:not([hidden])'); } else if (pan === 'config' || pan === 'sala') { const F = ['', 'alineacion', 'balon']; A.abre(F[(F.indexOf(sub || '') + d + 3) % 3]); } }; // L1 y R1, o Q y E
