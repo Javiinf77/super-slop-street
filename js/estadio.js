@@ -24,6 +24,6 @@ globalThis.Estadio = class {
     });
   }
   // «PixelOutputConstants» de la pista: cuánto sube su programa la luz antes de la raíz
-  expone(k) { this.g.traverse(m => { if (m.material?.map) m.material.color.multiplyScalar(Math.sqrt(k)); }); }
+  expone(k) { const M = new Set(); this.g.traverse(m => { if (m.material?.map) M.add(m.material); }); for (const m of M) m.color.multiplyScalar(Math.sqrt(k)); } // una vez por material: las redes comparten el suyo
   fuera() { this.g.removeFromParent(); this.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); for (const t of this.tex) t.dispose(); }
 };
