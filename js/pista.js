@@ -10,4 +10,7 @@ const PIE = .2945, PISTA = {
   balon: .365 * PIE, g: 32.2 * PIE / 3600, // radio (m) y gravedad (m por tic²)
 };
 // Cada pista del disco tiene su medida: PISTA.pon({ L, W, X, pared }) la cambia; sin nada, la de 5 contra 5. X = pared del fondo; en varias queda 1,2 m por detrás de la portería. Quien copia las medidas lo hace con PISTA.usa
-PISTA.X = PISTA.L; PISTA.oyen = []; { const { L, W, X, pared } = PISTA; PISTA.base = { L, W, X, pared }; PISTA.pon = m => { Object.assign(PISTA, { L, W, X, pared }, m); for (const f of PISTA.oyen) f(); }; } PISTA.usa = f => { PISTA.oyen.push(f); f(); };
+PISTA.X = PISTA.L; PISTA.oyen = []; { const { L, W, X, pared, porW, porH } = PISTA; PISTA.base = { L, W, X, pared, porW, porH }; PISTA.pon = m => { Object.assign(PISTA, PISTA.base, m); for (const f of PISTA.oyen) f(); }; }
+// las del rey de la pista se juegan a su tamaño y con su miniportería; las demás, con la medida de la copia del núcleo. → lo que se le da a PISTA.pon
+PISTA.suya = (id, D) => /^(1316|1322|1323)_/.test(id) && D.med ? { ...D.med, porW: D.por[0], porH: D.por[1] } : undefined;
+PISTA.usa = f => { PISTA.oyen.push(f); f(); };

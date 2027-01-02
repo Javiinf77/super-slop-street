@@ -59,7 +59,22 @@ function hiloNucleo() {
       E.w(ENCARGO + 20, 0); E.w(ENCARGO + 24, 2); E.u8[ENCARGO + 28] = 0; E.r(3, sub(i, 45)); E.r(4, ENCARGO); E.r(5, g); forma(); prisa(i, g);
     });
   };
-  const cero = (g = [], q = []) => { E.vuelve(); I.jugadores.forEach((j, i) => { E.w(gj(i), g[i] | 0); E.w(gj(i) + 4, q[i] | 0); }); if (cfg?.modo === 'rey') rey(); if (cfg?.modo === 'sala') sala(); tallas(); pelota(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
+  // otra medida de pista (las del rey): la copia de la memoria solo trae la grande, así que se cambian todas las casillas que llevan su largo, su ancho, la boca o el alto de la portería: ajustes, reglas, IA, rejillas, mallas de choque y la tela de las redes. Las listas se sacan una vez, con la memoria recién puesta. m: [media longitud, media anchura, media boca, alto], en pies
+  let CAS = null;
+  const mide = m => {
+    const F = a => E.dv.getFloat32(a), G = [62.992126, 40.487534, 8.055118, 3.976378];
+    if (!CAS) {
+      const [L, W, B, H] = G, R = [], J = [], MAL = [[0xac0f4de0, 28], [0xac10cac0, 34], [0xac1247a0, 34]], V = [[L, 0, 1], [2 * L, 0, 2], [L / 2, 0, .5], [43.307, 0, 1], [30.184, 0, 1], [63.258, 0, 1], [62.736, 0, 1], [63.1218, 0, 1], [W, 1, 1], [2 * W, 1, 2], [W / 2, 1, .5], [40.365, 1, 1], [40.285, 1, 1], [40.3977, 1, 1], [B, 2, 1], [2 * B, 2, 2], [H, 3, 1]];
+      for (const [d, f] of [[0xabc3c000, 0xabc3e000], [0xabd00000, 0xac0f0000], [0xac0f4000, 0xac2d0000]]) for (let a = d; a < f; a += 4) { const v = F(a), x = Math.abs(v); if (!(x > 3.9 && x < 130) || MAL.some(([d, n]) => a >= d && a < d + 64 * n)) continue; for (const [t, c, k] of V) if (Math.abs(x / t - 1) < 2e-5) { R.push([a, v, c, k]); break; } }
+      for (const [d, n] of MAL) for (let i = 0; i < 3 * n; i++) { const a = d + 64 * (i / 3 | 0) + 16 * (i % 3), x = F(a), y = F(a + 4), z = F(a + 8); if (Math.abs(x) > 50) R.push([a, x, 0, 1]); if (Math.abs(z) > 30) R.push([a + 8, z, 1, 1]); else if (Math.abs(z) > 7) R.push([a + 8, z, 2, 1]); if (y > 4 && y < 4.5) R.push([a + 4, y, 3, 1]); }
+      const ya = new Set(R.map(r => r[0])); // redes: telas de 149 nudos. La x se corre con la línea de gol; y y z se encogen con la boca
+      for (const [d, f] of [[0xabed5300, 0xabed8600], [0xabedc7f0, 0xabedd400], [0xabee2e80, 0xabee3e00], [0xabee8530, 0xabee9100]]) for (let a = d; a < f; a += 4) { const x = F(a), y = F(a + 4), z = F(a + 8); if (!(Math.abs(x) > 62.9 && Math.abs(x) < 65.6)) continue; if (!ya.has(a)) R.push([a, x, 0, 1]); if (!(y >= 0 && y < 4.1 && Math.abs(z) < 8.1)) continue; if (y > .01 && !ya.has(a + 4)) R.push([a + 4, y, 5, 1]); if (Math.abs(z) > .01 && !ya.has(a + 8)) R.push([a + 8, z, 4, 1]); }
+      for (let a = 0xac2be000; a < 0xac2c2400; a += 4) for (const [c, n] of [[1, 17], [0, 27], [1, 11], [0, 17]]) { const v = F(a), t = 2 * G[c]; if (Math.abs(v * n / t - 1) < 2e-5) { J.push([a, c, 1 / n]); break; } if (Math.abs(v * t / n - 1) < 2e-5) { J.push([a, c, -n]); break; } } // tamaño de celda y su inversa
+      CAS = { R, J };
+    }
+    for (const [a, v, c, k] of CAS.R) E.dv.setFloat32(a, c > 3 ? v * m[c - 2] / G[c - 2] : v + Math.sign(v) * (m[c] - G[c]) * k); for (const [a, c, f] of CAS.J) E.dv.setFloat32(a, f > 0 ? 2 * m[c] * f : -f / (2 * m[c]));
+  };
+  const cero = (g = [], q = []) => { E.vuelve(); if (cfg?.med) mide(cfg.med); I.jugadores.forEach((j, i) => { E.w(gj(i), g[i] | 0); E.w(gj(i) + 4, q[i] | 0); }); if (cfg?.modo === 'rey') rey(); if (cfg?.modo === 'sala') sala(); tallas(); pelota(); Q.forEach((v, i) => { if (v) ficha(I.jugadores[i].objeto, v); }); E.dv.setFloat32(I.reloj.dir + 0x3c, 1000); for (let i = Math.random() * 400 | 0; i--;) E.llama(0x82d646b8, 0xac2ca050); sienta(); ini = goles(); pozos(); pe = todos(); parado = saque = 0; }; // 1000 = minutos por parte del reloj del juego (eran 3): sin esto llega su descanso y el partido se queda parado; el final lo ponemos nosotros. Y el azar del juego, en otro punto cada vez
   // lo que pasa: el juego apunta cada suceso en un pozo por tipo; si se ha movido el puntero de escritura (+12), hay uno nuevo. Los puntos de los regates, en el objeto de estilo de cada equipo
   const POZ = { 5: 3, 8: 2, 19: 6, 20: 11, 23: 1, 33: 7, 50: 9, 51: 9, 55: 10, 57: 8, 61: 12 }, EST = [0xabf0a180, 0xabf0a440]; let pz, bola, vel, toco, golpe, filig;
   const pozos = () => { pz = Object.entries(POZ).map(([i, s]) => { const q = E.w(0xabd3bca0 + 28 + 8 * i); return { s, q, p: E.w(q + 12) }; }); for (const S of EST) E.w(S + 80, 0xffffffff); bola = vel = null; toco = golpe = 0; filig = [-999, -999]; };
@@ -73,7 +88,8 @@ function hiloNucleo() {
   };
   const foto = s => {
     const p = pe, F = d => E.dv.getFloat32(d) * PIE, o = usuario => { const q = E.w(usuario + 0x1c); return I.jugadores.findIndex(j => j.objeto === q); }; pe = todos(); // el esqueleto va un tic por delante del balón: se enseña el anterior. Todo girado media vuelta, como mira nuestra cámara
-    return { n, J: p.map(q => ({ x: -q.x, z: -q.z, a: q.a + Math.PI, s: q.s, h: q.h })), s, b: [-F(I.balon.pos), F(I.balon.pos + 4), -F(I.balon.pos + 8)], ll: P.map((p, k) => p.eq < 0 ? -1 : o(usu(k))), m: goles().map((g, i) => base[i] + g - ini[i]), e: E.w(I.estado.dir), t, fin };
+    const banda = z => { const t = cfg?.med && cfg.med[1] * PIE, h = Math.abs(z) - t; return t && h > 0 ? Math.sign(z) * (t + h * .25) : z; }; // los retirados del rey esperan donde la pista grande: en la chica se arriman a la banda (APROX)
+    return { n, J: p.map(q => ({ x: -q.x, z: banda(-q.z), a: q.a + Math.PI, s: q.s, h: q.h })), s, b: [-F(I.balon.pos), F(I.balon.pos + 4), -F(I.balon.pos + 8)], ll: P.map((p, k) => p.eq < 0 ? -1 : o(usu(k))), m: goles().map((g, i) => base[i] + g - ini[i]), e: E.w(I.estado.dir), t, fin };
   };
   const accion = i => E.w(E.w(E.w(I.jugadores[i].objeto + 32) + 28) + 32); // lo que está haciendo un jugador: 42 celebra un gol, 46 saca de banda o de esquina
   // saque de banda (3) y córner (4): el gesto es del juego, pero su golpeo no llega a contar en esta copia de la memoria. Al octavo tic del gesto (que lo pide el botón o el plazo del juego) empujamos nosotros el balón y mandamos su mismo aviso de «saque hecho» (APROX: a quién y con qué fuerza)

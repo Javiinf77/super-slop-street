@@ -3,7 +3,7 @@
 // El anfitrión ejecuta el partido y reparte 30 fotos por segundo; los invitados solo dibujan y mandan sus mandos.
 // Los navegadores hablan directamente entre ellos (WebRTC); el servidor público de PeerJS solo los presenta a partir del código.
 // El canal puede perder o desordenar mensajes: cada lado repite su estado entero dos veces por segundo, así que da igual cuál se pierda.
-const RED_V = 8, RED_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RED_BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'];
+const RED_V = 9, RED_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RED_BOT = ['LB', 'RB', 'A', 'B', 'X', 'Y', 'R3'];
 const Red = {
   WEB: 'https://javiinf77.github.io/super-slop-street/', // donde lo sube publicar.bat; con #CÓDIGO detrás se entra directo a esa sala
   rol: null, codigo: '', id: 0, P: [], R: null, ms: 0, con: new Set(), G: null, g: 0, q: 0,
