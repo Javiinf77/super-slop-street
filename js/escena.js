@@ -42,7 +42,7 @@
     // los personajes, con la luz del juego para esa pista (js/luz.js); de js/luces.js salen la sombra de los edificios y cuánto se marcan las sombras en el suelo
     alumbra(id) {
       const L = LUCES[id] || { l: [1, .95, .85], d: [-.35, .84, .415], m: 1, g: '' }, lum = Math.max(.02, L.l[0] * .3 + L.l[1] * .59 + L.l[2] * .11), l = this.luz; if (l) { for (const t of [l.envd, l.envs]) t.dispose(); if (L.g) l.cubre.dispose(); }
-      this.luz = Luz.de(id); Luz.sombra(this.luz, L.g, P.X, P.W); this.dirSol = this.luz.sol.clone().multiplyScalar(24); this.est.sombra.opacity = .2 + .4 * Math.max(.35, Math.min(.62, lum * L.d[1] / L.m)); this.sinRebote = true;
+      this.luz = Luz.de(id); Luz.sombra(this.luz, L.g, this.est.X, P.W); this.dirSol = this.luz.sol.clone().multiplyScalar(24); this.est.sombra.opacity = .2 + .4 * Math.max(.35, Math.min(.62, lum * L.d[1] / L.m)); this.sinRebote = true;
     }
     // color del suelo visto desde arriba: es la luz que rebota en piernas y barbillas. El juego también lo pinta al entrar en la pista
     rebote() {

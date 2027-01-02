@@ -58,7 +58,7 @@ globalThis.Luz = (() => {
     vec3 s = sqrt(max(ao * (alb * luz + br), 0.)); if (hombro > 0.) s = min(s, .8) + .2 * (1. - exp(-5. * max(s - .8, 0.))); gl_FragColor = vec4(s, diffuseColor.a); }`;
   return {
     get menu() { ini(); if (!hecho.menu) { hecho.menu = monta('menu', '0_0'); hecho.menu.sol.set(-.8, 1, .9).normalize(); } return hecho.menu; },
-    de(id) { ini(); const t = id.split('_')[1]; return monta(id === '1034_1' ? 'dia2' : { 3: 'noche', 4: 'tarde' }[t] || 'dia', LUZ.cubos[id] ? id : LUZ.cubos['0_' + t] ? '0_' + t : '0_1'); },
+    de(id) { ini(); const t = id.split('_')[1]; if (['1034_1', '1003_1', '1040_1'].includes(id)) return monta('dia2', '1034_1'); /* interiores: «stad_day_2» */ return monta({ 3: 'noche', 4: 'tarde' }[t] || 'dia', LUZ.cubos[id] ? id : LUZ.cubos['0_' + t] ? '0_' + t : '0_1'); },
     // rejilla de 32 × 20 con lo que alumbra el suelo (js/luces.js) → cuánto sol llega a cada sitio
     sombra(l, g, X, W) { l.campo.set(1 / X, 1 / W); if (!g) return; const b = unb64(g), s = [...b].sort((x, y) => x - y)[b.length * .7 | 0] || 128; l.cubre = dato(b.map(v => Math.max(0, Math.min(1, (v / s - .15) / .75)) * 255), 32, 20, THREE.RedFormat, false); },
     pon(l) { for (const k in G) G[k].value = l[k]; for (const p in P) P[p].value.forEach((v, i) => v.set(...l.P[p][i])); },
